@@ -1,0 +1,11 @@
+{
+  "projectName": "AT32F437ZMT7_WorkBench",
+  "chip": "AT32F437ZMT7",
+  "series": "AT32F437",
+  "productLine": "High performance",
+  "flash": "4032KB",
+  "sram": "384KB",
+  "frequency": "288MHz",
+  "core": "M4F",
+  "package": "LQFP144"
+}

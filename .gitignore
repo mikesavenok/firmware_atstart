@@ -1,0 +1,6 @@
+# Папка сборки CMake
+build/
+
+# Локальные настройки среды и кэш анализатора кода
+.cache/
+compile_commands.json

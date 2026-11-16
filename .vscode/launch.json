@@ -1,0 +1,20 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug AT32F437 (AT-Link)",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/build/Debug/AT32F437ZMT7_WorkBench.elf",
+            "request": "launch",
+            "type": "cortex-debug",
+            "servertype": "openocd",
+            "serverpath": "C:/AT32IDE/OpenOCD/bin/openocd.exe",
+            "gdbPath": "C:/AT32IDE/platform/tools/gcc-arm-none-eabi-10.3-2021.10/bin/arm-none-eabi-gdb.exe",
+            "configFiles": [
+                "interface/atlink.cfg",
+                "target/at32f437xM.cfg"
+            ],
+            "runToEntryPoint": "main"
+        }
+    ]
+}
