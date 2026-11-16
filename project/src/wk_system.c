@@ -26,56 +26,53 @@
 
 #include "wk_system.h"
 
-#define STEP_DELAY_MS                    (uint32_t)(50)
-#define TICK_COUNT_MAX                   (uint32_t)(0xFFFFFF)
-#define TICK_COUNT_VALUE                 (SysTick->VAL)
-
 /* global variable */
-volatile uint32_t ticks_count_us;
+volatile uint32_t timebase_ticks;
 
 /**
-  * @brief  this function provides minimum delay (in microsecond).
-  * @param  delay: specifies the delay time length, in microsecond.
+  * @brief  this function is called to increment a global variable "timebase_ticks"
+  *         used as application time base.
+  * @param  none
   * @retval none
   */
-__WEAK void wk_delay_us(uint32_t delay)
+__WEAK void wk_timebase_increase(void)
 {
-  uint32_t delay_ticks, pre_ticks, cur_ticks, delta;
-  delay_ticks = delay * ticks_count_us;
-
-  pre_ticks = TICK_COUNT_VALUE;
-  do
-  {
-    cur_ticks = TICK_COUNT_VALUE;
-    /* count down */
-    delta = (cur_ticks <= pre_ticks) ? (pre_ticks - cur_ticks) : ((TICK_COUNT_MAX - cur_ticks) + pre_ticks + 1);
-  } while(delta < delay_ticks);
+  timebase_ticks ++;
 }
 
 /**
-  * @brief  this function provides minimum delay (in milliseconds).
+  * @brief  provides a tick value in millisecond.
+  * @param  none
+  * @retval tick value
+  */
+__WEAK uint32_t wk_timebase_get(void)
+{
+  return timebase_ticks;
+}
+
+/**
+  * @brief  this function provides minimum delay (in milliseconds) based
+  *         on variable incremented.
   * @param  delay variable specifies the delay time length, in milliseconds.
   * @retval none
   */
 __WEAK void wk_delay_ms(uint32_t delay)
 {
-  while(delay)
+  uint32_t start_tick = wk_timebase_get();
+
+  if(delay < 0xFFFFFFFFU)
   {
-    if(delay > STEP_DELAY_MS)
-    {
-      wk_delay_us(STEP_DELAY_MS * 1000);
-      delay -= STEP_DELAY_MS;
-    }
-    else
-    {
-      wk_delay_us(delay * 1000);
-      delay = 0;
-    }
+    delay += 1;
+  }
+
+  while((wk_timebase_get() - start_tick) < delay)
+  {
   }
 }
 
 /**
-  * @brief  this function configures the source of the time base.
+  * @brief  this function configures the source of the time base
+  *         the time source is configured to have 1ms time base
   * @param  none
   * @retval none
   */
@@ -87,13 +84,28 @@ __WEAK void wk_timebase_init(void)
   /* get crm_clocks */
   crm_clocks_freq_get(&crm_clocks);
 
-  frequency = crm_clocks.ahb_freq / 8;
-  /* config systick clock source */
-  systick_clock_source_config(SYSTICK_CLOCK_SOURCE_AHBCLK_DIV8);
-  ticks_count_us = (frequency / 1000000U);
-  /* system tick config */
-  TICK_COUNT_VALUE = 0UL;
-  SysTick->LOAD = TICK_COUNT_MAX;
-  SysTick->CTRL |= SysTick_CTRL_ENABLE_Msk;
+  frequency = crm_clocks.apb1_freq * 2;
+  /* time base configuration */
+  tmr_base_init(TMR6, ((1000000U / 1000U) - 1), ((frequency / 1000000U) - 1));
+
+  tmr_cnt_dir_set(TMR6, TMR_COUNT_UP);
+  /* overflow interrupt enable */
+  tmr_interrupt_enable(TMR6, TMR_OVF_INT, TRUE);
+  /* enable timer */
+  tmr_counter_enable(TMR6, TRUE);
+}
+
+/**
+  * @brief  this function is called at timebase handler, eg: SysTick_Handler
+  * @param  none
+  * @retval none
+  */
+__WEAK void wk_timebase_handler(void)
+{
+  if(tmr_interrupt_flag_get(TMR6, TMR_OVF_FLAG) == SET)
+  {
+    tmr_flag_clear(TMR6, TMR_OVF_FLAG);
+    wk_timebase_increase();
+  }
 }
 

@@ -14,6 +14,9 @@ set(WK_Include_Dirs
     ${CMAKE_SOURCE_DIR}/libraries/drivers/inc
     ${CMAKE_SOURCE_DIR}/libraries/cmsis/cm4/core_support
     ${CMAKE_SOURCE_DIR}/libraries/cmsis/cm4/device_support
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/include
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/portable/memmang
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/portable/GCC/ARM_CM4F
 )
 
 # AT32 WorkBench generated application sources
@@ -27,7 +30,11 @@ set(WK_Application_Src
     ${CMAKE_SOURCE_DIR}/project/src/wk_adc.c
     ${CMAKE_SOURCE_DIR}/project/src/wk_dac.c
     ${CMAKE_SOURCE_DIR}/project/src/wk_gpio.c
+    ${CMAKE_SOURCE_DIR}/project/src/wk_i2c.c
+    ${CMAKE_SOURCE_DIR}/project/src/wk_usart.c
+    ${CMAKE_SOURCE_DIR}/project/src/wk_dma.c
     ${CMAKE_SOURCE_DIR}/startup_at32f435_437.s
+    ${CMAKE_SOURCE_DIR}/project/src/freertos_app.c
 )
 
 # AT32 Drivers
@@ -64,6 +71,17 @@ set(AT32_Drivers_Src
 )
 
 # Drivers Middlewares
+set(FreeRTOS_Src
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/croutine.c
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/event_groups.c
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/list.c
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/queue.c
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/tasks.c
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/timers.c
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/portable/GCC/ARM_CM4F/port.c
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/portable/memmang/heap_4.c
+    ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/stream_buffer.c
+)
 
 # Link directories setup
 set(WK_LINK_DIRS
@@ -73,6 +91,7 @@ set(WK_LINK_DIRS
 # Project static libraries
 set(WK_LINK_LIBS
     AT32_Drivers
+    FreeRTOS
 )
 
 # Interface library for includes and symbols
@@ -84,6 +103,11 @@ target_compile_definitions(at32_workbench INTERFACE ${WK_Defines_Syms})
 add_library(AT32_Drivers OBJECT)
 target_sources(AT32_Drivers PRIVATE ${AT32_Drivers_Src})
 target_link_libraries(AT32_Drivers PUBLIC at32_workbench)
+
+# Create FreeRTOS static library
+add_library(FreeRTOS OBJECT)
+target_sources(FreeRTOS PRIVATE ${FreeRTOS_Src})
+target_link_libraries(FreeRTOS PUBLIC at32_workbench)
 
 # Add AT32 WorkBench generated application sources to the project
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${WK_Application_Src})

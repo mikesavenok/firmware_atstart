@@ -163,6 +163,15 @@ void wk_periph_clock_config(void)
 
   /* enable gpiob periph clock */
   crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK, TRUE);
+
+  /* enable gpiod periph clock */
+  crm_periph_clock_enable(CRM_GPIOD_PERIPH_CLOCK, TRUE);
+
+  /* enable dac periph clock */
+  crm_periph_clock_enable(CRM_DAC_PERIPH_CLOCK, TRUE);
+
+  /* enable adc1 periph clock */
+  crm_periph_clock_enable(CRM_ADC1_PERIPH_CLOCK, TRUE);
 }
 
 /**

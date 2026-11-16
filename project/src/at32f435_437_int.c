@@ -26,6 +26,9 @@
 
 /* includes ------------------------------------------------------------------*/
 #include "at32f435_437_int.h"
+#include "wk_system.h"
+#include "freertos_app.h"
+
 
 /* private includes ----------------------------------------------------------*/
 /* add user code begin private includes */
@@ -159,20 +162,6 @@ void UsageFault_Handler(void)
   }
 }
 
-/**
-  * @brief  this function handles svcall exception.
-  * @param  none
-  * @retval none
-  */
-void SVC_Handler(void)
-{
-  /* add user code begin SVCall_IRQ 0 */
-
-  /* add user code end SVCall_IRQ 0 */
-  /* add user code begin SVCall_IRQ 1 */
-
-  /* add user code end SVCall_IRQ 1 */
-}
 
 /**
   * @brief  this function handles debug monitor exception.
@@ -189,20 +178,7 @@ void DebugMon_Handler(void)
   /* add user code end DebugMonitor_IRQ 1 */
 }
 
-/**
-  * @brief  this function handles pendsv_handler exception.
-  * @param  none
-  * @retval none
-  */
-void PendSV_Handler(void)
-{
-  /* add user code begin PendSV_IRQ 0 */
-
-  /* add user code end PendSV_IRQ 0 */
-  /* add user code begin PendSV_IRQ 1 */
-
-  /* add user code end PendSV_IRQ 1 */
-}
+extern void xPortSysTickHandler(void);
 
 /**
   * @brief  this function handles systick handler.
@@ -215,9 +191,84 @@ void SysTick_Handler(void)
 
   /* add user code end SysTick_IRQ 0 */
 
+#if (INCLUDE_xTaskGetSchedulerState == 1 )
+  if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED)
+  {
+#endif /* INCLUDE_xTaskGetSchedulerState */
+  xPortSysTickHandler();
+#if (INCLUDE_xTaskGetSchedulerState == 1 )
+  }
+#endif /* INCLUDE_xTaskGetSchedulerState */
+
   /* add user code begin SysTick_IRQ 1 */
 
   /* add user code end SysTick_IRQ 1 */
+}
+
+/**
+  * @brief  this function handles USART1 handler.
+  * @param  none
+  * @retval none
+  */
+void USART1_IRQHandler(void)
+{
+  /* add user code begin USART1_IRQ 0 */
+
+  /* add user code end USART1_IRQ 0 */
+
+  /* add user code begin USART1_IRQ 1 */
+
+  /* add user code end USART1_IRQ 1 */
+}
+
+/**
+  * @brief  this function handles USART2 handler.
+  * @param  none
+  * @retval none
+  */
+void USART2_IRQHandler(void)
+{
+  /* add user code begin USART2_IRQ 0 */
+
+  /* add user code end USART2_IRQ 0 */
+
+  /* add user code begin USART2_IRQ 1 */
+
+  /* add user code end USART2_IRQ 1 */
+}
+
+/**
+  * @brief  this function handles USART3 handler.
+  * @param  none
+  * @retval none
+  */
+void USART3_IRQHandler(void)
+{
+  /* add user code begin USART3_IRQ 0 */
+
+  /* add user code end USART3_IRQ 0 */
+
+  /* add user code begin USART3_IRQ 1 */
+
+  /* add user code end USART3_IRQ 1 */
+}
+
+/**
+  * @brief  this function handles TMR6 & DAC handler.
+  * @param  none
+  * @retval none
+  */
+void TMR6_DAC_GLOBAL_IRQHandler(void)
+{
+  /* add user code begin TMR6_DAC_GLOBAL_IRQ 0 */
+
+  /* add user code end TMR6_DAC_GLOBAL_IRQ 0 */
+
+  wk_timebase_handler();
+
+  /* add user code begin TMR6_DAC_GLOBAL_IRQ 1 */
+
+  /* add user code end TMR6_DAC_GLOBAL_IRQ 1 */
 }
 
 /* add user code begin 1 */

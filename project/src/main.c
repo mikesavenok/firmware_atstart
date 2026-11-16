@@ -28,8 +28,12 @@
 #include "at32f435_437_wk_config.h"
 #include "wk_adc.h"
 #include "wk_dac.h"
+#include "wk_i2c.h"
+#include "wk_usart.h"
+#include "wk_dma.h"
 #include "wk_gpio.h"
 #include "wk_system.h"
+#include "freertos_app.h"
 
 /* private includes ----------------------------------------------------------*/
 /* add user code begin private includes */
@@ -90,7 +94,6 @@ int main(void)
   wk_nvic_config();
 
   /* timebase config for
-     void wk_delay_us(uint32_t delay);
      void wk_delay_ms(uint32_t delay); */
   wk_timebase_init();
 
@@ -103,20 +106,112 @@ int main(void)
   /* init adc1 function. */
   wk_adc1_init();
 
+  /* init dma1 channel1 */
+  wk_dma1_channel1_init();
+  /* config dma channel transfer parameter */
+  /* user need to modify define values DMAx_CHANNELy_XXX_BASE_ADDR 
+     and DMAx_CHANNELy_BUFFER_SIZE in at32xxx_wk_config.h */
+  wk_dma_channel_config(DMA1_CHANNEL1, 
+                        (uint32_t)&ADC1->odt, 
+                        DMA1_CHANNEL1_MEMORY_BASE_ADDR, 
+                        DMA1_CHANNEL1_BUFFER_SIZE);
+  dma_channel_enable(DMA1_CHANNEL1, TRUE);
+
+  /* init dma1 channel2 */
+  wk_dma1_channel2_init();
+  /* config dma channel transfer parameter */
+  /* user need to modify define values DMAx_CHANNELy_XXX_BASE_ADDR 
+     and DMAx_CHANNELy_BUFFER_SIZE in at32xxx_wk_config.h */
+  wk_dma_channel_config(DMA1_CHANNEL2, 
+                        (uint32_t)&USART1->dt, 
+                        DMA1_CHANNEL2_MEMORY_BASE_ADDR, 
+                        DMA1_CHANNEL2_BUFFER_SIZE);
+  dma_channel_enable(DMA1_CHANNEL2, TRUE);
+
+  /* init dma1 channel3 */
+  wk_dma1_channel3_init();
+  /* config dma channel transfer parameter */
+  /* user need to modify define values DMAx_CHANNELy_XXX_BASE_ADDR 
+     and DMAx_CHANNELy_BUFFER_SIZE in at32xxx_wk_config.h */
+  wk_dma_channel_config(DMA1_CHANNEL3, 
+                        (uint32_t)&USART1->dt, 
+                        DMA1_CHANNEL3_MEMORY_BASE_ADDR, 
+                        DMA1_CHANNEL3_BUFFER_SIZE);
+  dma_channel_enable(DMA1_CHANNEL3, TRUE);
+
+  /* init dma1 channel4 */
+  wk_dma1_channel4_init();
+  /* config dma channel transfer parameter */
+  /* user need to modify define values DMAx_CHANNELy_XXX_BASE_ADDR 
+     and DMAx_CHANNELy_BUFFER_SIZE in at32xxx_wk_config.h */
+  wk_dma_channel_config(DMA1_CHANNEL4, 
+                        (uint32_t)&USART2->dt, 
+                        DMA1_CHANNEL4_MEMORY_BASE_ADDR, 
+                        DMA1_CHANNEL4_BUFFER_SIZE);
+  dma_channel_enable(DMA1_CHANNEL4, TRUE);
+
+  /* init dma1 channel5 */
+  wk_dma1_channel5_init();
+  /* config dma channel transfer parameter */
+  /* user need to modify define values DMAx_CHANNELy_XXX_BASE_ADDR 
+     and DMAx_CHANNELy_BUFFER_SIZE in at32xxx_wk_config.h */
+  wk_dma_channel_config(DMA1_CHANNEL5, 
+                        (uint32_t)&USART2->dt, 
+                        DMA1_CHANNEL5_MEMORY_BASE_ADDR, 
+                        DMA1_CHANNEL5_BUFFER_SIZE);
+  dma_channel_enable(DMA1_CHANNEL5, TRUE);
+
+  /* init dma1 channel6 */
+  wk_dma1_channel6_init();
+  /* config dma channel transfer parameter */
+  /* user need to modify define values DMAx_CHANNELy_XXX_BASE_ADDR 
+     and DMAx_CHANNELy_BUFFER_SIZE in at32xxx_wk_config.h */
+  wk_dma_channel_config(DMA1_CHANNEL6, 
+                        (uint32_t)&USART3->dt, 
+                        DMA1_CHANNEL6_MEMORY_BASE_ADDR, 
+                        DMA1_CHANNEL6_BUFFER_SIZE);
+  dma_channel_enable(DMA1_CHANNEL6, TRUE);
+
+  /* init dma1 channel7 */
+  wk_dma1_channel7_init();
+  /* config dma channel transfer parameter */
+  /* user need to modify define values DMAx_CHANNELy_XXX_BASE_ADDR 
+     and DMAx_CHANNELy_BUFFER_SIZE in at32xxx_wk_config.h */
+  wk_dma_channel_config(DMA1_CHANNEL7, 
+                        (uint32_t)&USART3->dt, 
+                        DMA1_CHANNEL7_MEMORY_BASE_ADDR, 
+                        DMA1_CHANNEL7_BUFFER_SIZE);
+  dma_channel_enable(DMA1_CHANNEL7, TRUE);
+
+  /* init usart1 function. */
+  wk_usart1_init();
+
+  /* init usart2 function. */
+  wk_usart2_init();
+
+  /* init usart3 function. */
+  wk_usart3_init();
+
   /* init dac function. */
   wk_dac_init();
+
+  /* init i2c1 function. */
+  wk_i2c1_init();
 
   /* add user code begin 2 */
   GPIO_Control_Init(&stGpioData);
 	Analog_Control_Init(&stAnalogControl);
   /* add user code end 2 */
 
+  /* init freertos function. */
+  wk_freertos_init();
+
   while(1)
   {
     /* add user code begin 3 */
-		GPIO_Control_Process(&stGpioData);
-		Analog_Control_Process(&stAnalogControl);
-		wk_delay_ms(10) ;
+		//GPIO_Control_Process(&stGpioData);
+		//Analog_Control_Process(&stAnalogControl);
+		//wk_delay_ms(10) ;
     /* add user code end 3 */
   }
 }

@@ -53,7 +53,7 @@ void wk_adc_common_init(void)
   /* adc_common_settings------------------------------------------------------------ */
   adc_common_default_para_init(&adc_common_struct);
   adc_common_struct.combine_mode = ADC_INDEPENDENT_MODE;
-  adc_common_struct.div = ADC_HCLK_DIV_4;
+  adc_common_struct.div = ADC_HCLK_DIV_12;
   adc_common_struct.common_dma_mode = ADC_COMMON_DMAMODE_DISABLE;
   adc_common_struct.common_dma_request_repeat_state = FALSE;
   adc_common_struct.sampling_interval = ADC_SAMPLING_INTERVAL_5CYCLES;
@@ -87,27 +87,48 @@ void wk_adc1_init(void)
   /* add user code end adc1_init 1 */
 
   /*gpio--------------------------------------------------------------------*/ 
-  /* configure the IN1 pin */
+  /* configure the IN3 pin */
+  gpio_init_struct.gpio_mode = GPIO_MODE_ANALOG;
+  gpio_init_struct.gpio_pins = GPIO_PINS_3;
+  gpio_init(GPIOA, &gpio_init_struct);
+
+  /* configure the IN6 pin */
+  gpio_init_struct.gpio_mode = GPIO_MODE_ANALOG;
+  gpio_init_struct.gpio_pins = GPIO_PINS_6;
+  gpio_init(GPIOA, &gpio_init_struct);
+
+  /* configure the IN8 pin */
+  gpio_init_struct.gpio_mode = GPIO_MODE_ANALOG;
+  gpio_init_struct.gpio_pins = GPIO_PINS_0;
+  gpio_init(GPIOB, &gpio_init_struct);
+
+  /* configure the IN9 pin */
   gpio_init_struct.gpio_mode = GPIO_MODE_ANALOG;
   gpio_init_struct.gpio_pins = GPIO_PINS_1;
-  gpio_init(GPIOA, &gpio_init_struct);
+  gpio_init(GPIOB, &gpio_init_struct);
 
   /* adc_settings------------------------------------------------------------------- */
   adc_base_default_para_init(&adc_base_struct);
-  adc_base_struct.sequence_mode = FALSE;
-  adc_base_struct.repeat_mode = FALSE;
+  adc_base_struct.sequence_mode = TRUE;
+  adc_base_struct.repeat_mode = TRUE;
   adc_base_struct.data_align = ADC_RIGHT_ALIGNMENT;
-  adc_base_struct.ordinary_channel_length = 1;
+  adc_base_struct.ordinary_channel_length = 4;
   adc_base_config(ADC1, &adc_base_struct);
 
   adc_resolution_set(ADC1, ADC_RESOLUTION_12B);
 
   /* adc_ordinary_conversionmode---------------------------------------------------- */
-  adc_ordinary_channel_set(ADC1, ADC_CHANNEL_1, 1, ADC_SAMPLETIME_24_5);
+  adc_ordinary_channel_set(ADC1, ADC_CHANNEL_3, 1, ADC_SAMPLETIME_640_5);
+  adc_ordinary_channel_set(ADC1, ADC_CHANNEL_6, 2, ADC_SAMPLETIME_640_5);
+  adc_ordinary_channel_set(ADC1, ADC_CHANNEL_8, 3, ADC_SAMPLETIME_640_5);
+  adc_ordinary_channel_set(ADC1, ADC_CHANNEL_9, 4, ADC_SAMPLETIME_640_5);
 
   /* When "ADC_ORDINARY_TRIG_EDGE_NONE" is selected, the external trigger source is invalid, and user can only use software trigger. \
   The software trigger function is adc_ordinary_software_trigger_enable(ADCx, TRUE); */
   adc_ordinary_conversion_trigger_set(ADC1,  ADC_ORDINARY_TRIG_TMR1TRGOUT, ADC_ORDINARY_TRIG_EDGE_NONE);
+
+  adc_dma_mode_enable(ADC1, TRUE);
+  adc_dma_request_repeat_enable(ADC1, TRUE);
 
   /* add user code begin adc1_init 2 */
 
