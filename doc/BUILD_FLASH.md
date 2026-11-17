@@ -1,0 +1,56 @@
+# Сборка, прошивка, отладка
+
+## Сборка
+
+CMake + Ninja + `arm-none-eabi-gcc` (должен быть в `PATH`), пресеты в
+`CMakePresets.json`, результат — `build/Debug/AT32F437ZMT7_WorkBench.elf`.
+
+```powershell
+cmake --preset Debug          # конфигурация (один раз)
+cmake --build build/Debug     # сборка
+```
+
+Размеры на момент коммита `39088d0`: FLASH 75224 B, RAM 67944 B.
+
+## Прошивка (AT-Link, OpenOCD из AT32IDE)
+
+```powershell
+& C:\AT32IDE\OpenOCD\bin\openocd.exe -s C:\AT32IDE\OpenOCD\share\openocd\scripts `
+  -f interface/atlink.cfg -f target/at32f437xM.cfg `
+  -c "program {build/Debug/AT32F437ZMT7_WorkBench.elf} verify reset exit"
+```
+
+Ожидаемый финал в логе: `** Verified OK **`.
+
+## Отладка в VS Code
+
+`.vscode/launch.json` → конфигурация **Debug AT32F437 (AT-Link)** (cortex-debug +
+OpenOCD, Cortex Live Watch 4 Гц, остановка на `main`). Через Live Watch удобно
+смотреть `stModbusSlave1`, `stAnalogControl`, `stGpioData`, `wk_emac_diag_*`.
+
+## Диагностика EMAC без отладчика
+
+Адреса переменных смотреть в `build/Debug/AT32F437ZMT7_WorkBench.map` (или
+`arm-none-eabi-nm`), затем:
+
+```powershell
+& $o -s $s -f interface/atlink.cfg -f target/at32f437xM.cfg `
+  -c "init" -c "halt" -c "mdw <адрес_wk_emac_diag_status> 4" -c "resume" -c "shutdown"
+```
+
+| переменная | смысл |
+|---|---|
+| `wk_emac_diag_status` | -1 старт, -4 таймаут сброса EMAC DMA (нет REF_CLK), -2 PHY init не завершён, 1 PHY ok, 0 `wk_emac_init()` завершён |
+| `wk_emac_diag_phy_mask` | бит n = на MDIO-адресе n ответил PHY (норма 0x08) |
+| `wk_emac_diag_phy_addr` | найденный адрес (3) |
+| `wk_emac_diag_phy_id1/id2` | ID PHY (0x0181 / 0xB8A0) |
+| `wk_emac_diag_bcr/bmsr/csr` | регистры 0x00 / 0x01 / 0x11, BMSR бит 2 = link up |
+
+## Типовые проблемы
+
+| симптом | причина / что смотреть |
+|---|---|
+| `wk_emac_diag_status = -4` | нет 50 МГц REF_CLK: PA8 CLKOUT1 25 МГц, PE15 RESET#, PG15 power-down |
+| `phy_mask = 0` | PHY в сбросе/пониженном питании, неверные MDIO/MDC или RMII-пины (см. `../BOARD_ETH_NOTES.md`) |
+| пинг не идёт, линк есть | Wi-Fi ПК в 192.168.30.0/24 → `ping -S 192.168.30.244 ...` |
+| Modbus RTU молчит | COM-порт AT-Link занят, скорость 115200 8N1, slave id 1 |
