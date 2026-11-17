@@ -39,6 +39,8 @@
 /* add user code begin private includes */
 #include "gpio/gpio_control.h"
 #include "analog/analog_control.h"
+#include "modbus/modbus_rtu.h"
+#include "modbus/modbus_slave.h"
 /* add user code end private includes */
 
 /* private typedef -----------------------------------------------------------*/
@@ -60,6 +62,8 @@
 /* add user code begin private variables */
 S_GpioTest stGpioData; // структура дискретных каналов
 S_AnalogControl stAnalogControl; // структура аналогового канала
+S_ModbusPort stModbusPort1;     // Выделяем в RAM память под аппаратный порт RS-485 №1 (буферы приема/передачи и семафор)
+S_ModbusSlave stModbusSlave1;   // Выделяем в RAM память под логику Modbus Slave (карта регистров и счетчики ошибок)
 
 /* add user code end private variables */
 
@@ -200,7 +204,17 @@ int main(void)
 
   /* add user code begin 2 */
   GPIO_Control_Init(&stGpioData);
-	Analog_Control_Init(&stAnalogControl);
+  Analog_Control_Init(&stAnalogControl);
+
+   // Связываем программный объект stModbusPort1 с железом (USART1 + DMA1 каналы 2 и 3)
+   Modbus_Port_Init(&stModbusPort1, USART1, DMA1_CHANNEL2, DMA1_CHANNEL3, DMA1_FDT3_FLAG);
+
+   // Инициализируем Modbus Slave с сетевым адресом 1
+   ModbusSlave_Init(&stModbusSlave1, &stModbusPort1, 1);
+
+   // Запишем тестовое число 1234 в 0-й регистр (как вы делали на STM32), чтобы сразу увидеть его в Modbus Poll
+   stModbusSlave1.registers[0] = 1234;
+
   /* add user code end 2 */
 
   /* init freertos function. */

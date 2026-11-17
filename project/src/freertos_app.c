@@ -13,6 +13,7 @@
 /* add user code begin private includes */
 #include "gpio/gpio_control.h"
 #include "analog/analog_control.h"
+#include "modbus/modbus_slave.h" // подключаем заголовок Slave
 /* add user code end private includes */
 
 /* private typedef -----------------------------------------------------------*/
@@ -34,6 +35,7 @@
 /* add user code begin private variables */
 extern S_GpioTest stGpioData;
 extern S_AnalogControl stAnalogControl;
+extern S_ModbusSlave stModbusSlave1; // даём файлу доступ к нашему stModbusSlave1 из main.c
 /* add user code end private variables */
 
 /* private function prototypes --------------------------------------------*/
@@ -82,6 +84,22 @@ void vApplicationGetTimerTaskMemory( StaticTask_t ** ppxTimerTaskTCBBuffer, Stac
 }
 
 /* add user code begin 1 */
+void modbus_task_func(void *pvParameters)
+{
+    (void)pvParameters;
+
+    for (;;)
+    {
+        // [FreeRTOS] Задача СПИТ и не тратит ресурсы CPU, пока прерывание IDLE не нажмет семафор
+        if (xSemaphoreTake(stModbusSlave1.port->rx_sem, portMAX_DELAY) == pdTRUE)
+        {
+            // Проснулись! Разбираем принятый пакет и отправляем ответ через DMA
+            ModbusSlave_ProcessRequest(&stModbusSlave1,
+                                       stModbusSlave1.port->rx_buf,
+                                       stModbusSlave1.port->rx_len);
+        }
+    }
+}
 
 /* add user code end 1 */
 
@@ -109,7 +127,7 @@ void freertos_task_create(void)
 void wk_freertos_init(void)
 {
   /* add user code begin freertos_init 0 */
-
+  xTaskCreate(modbus_task_func, "modbus_task", 256, NULL, 3, NULL); // создаём вторую задачу — modbus_task
   /* add user code end freertos_init 0 */
 
   /* enter critical */

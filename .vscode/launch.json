@@ -14,7 +14,11 @@
                 "interface/atlink.cfg",
                 "target/at32f437xM.cfg"
             ],
-            "runToEntryPoint": "main"
+            "runToEntryPoint": "main",
+            "liveWatch": {
+                "enabled": true,
+                "samplesPerSecond": 4
+            }
         }
     ]
 }

@@ -32,7 +32,8 @@
 
 /* private includes ----------------------------------------------------------*/
 /* add user code begin private includes */
-
+#include "modbus/modbus_rtu.h"
+extern S_ModbusPort stModbusPort1;
 /* add user code end private includes */
 
 /* private typedef -----------------------------------------------------------*/
@@ -213,6 +214,8 @@ void SysTick_Handler(void)
 void USART1_IRQHandler(void)
 {
   /* add user code begin USART1_IRQ 0 */
+
+  Modbus_Port_IRQHandler(&stModbusPort1);
 
   /* add user code end USART1_IRQ 0 */
 
