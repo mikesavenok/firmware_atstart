@@ -68,6 +68,7 @@ void USART1_IRQHandler(void);
 void USART2_IRQHandler(void);
 void USART3_IRQHandler(void);
 void TMR6_DAC_GLOBAL_IRQHandler(void);
+void EMAC_IRQHandler(void);
 
 /* add user code begin exported functions */
 

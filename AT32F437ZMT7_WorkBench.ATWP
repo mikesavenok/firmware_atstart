@@ -31,28 +31,36 @@
             <ParametersSub name="DMATransferNonCombinedMode" value="TRUE"/>
             <ParametersSub name="DMARequestContinuationNonCombinedMode" value="TRUE"/>
             <ParametersSub name="NbrOfOrdinarySequence" value="4"/>
-            <ParametersSub name="Channel_OrdinarySequence_1" value="ADC_CHANNEL_3"/>
+            <ParametersSub name="Channel_OrdinarySequence_1" value="ADC_CHANNEL_6"/>
             <ParametersSub name="SamplingTime_OrdinarySequence_1" value="ADC_SAMPLETIME_640_5"/>
             <ParametersSub name="SamplingRate_OrdinarySequence_1" value="0.037"/>
             <ParametersSub name="Channel_OrdinarySequence_2" value="ADC_CHANNEL_6"/>
             <ParametersSub name="SamplingTime_OrdinarySequence_2" value="ADC_SAMPLETIME_640_5"/>
             <ParametersSub name="SamplingRate_OrdinarySequence_2" value="0.037"/>
-            <ParametersSub name="Channel_OrdinarySequence_3" value="ADC_CHANNEL_8"/>
+            <ParametersSub name="Channel_OrdinarySequence_3" value="ADC_CHANNEL_6"/>
             <ParametersSub name="SamplingTime_OrdinarySequence_3" value="ADC_SAMPLETIME_640_5"/>
             <ParametersSub name="SamplingRate_OrdinarySequence_3" value="0.037"/>
-            <ParametersSub name="Channel_OrdinarySequence_4" value="ADC_CHANNEL_9"/>
+            <ParametersSub name="Channel_OrdinarySequence_4" value="ADC_CHANNEL_6"/>
             <ParametersSub name="SamplingTime_OrdinarySequence_4" value="ADC_SAMPLETIME_640_5"/>
             <ParametersSub name="SamplingRate_OrdinarySequence_4" value="0.037"/>
         </Parameters>
     </ADC1>
+    <CRM>
+        <Mode>
+            <ModeSub name="HEXT" value="HEXT-External-Oscillator"/>
+        </Mode>
+        <Parameters>
+            <ParametersSub name="HEXT" value="HEXT_CRYSTAL"/>
+        </Parameters>
+    </CRM>
     <DAC>
         <Mode>
             <ModeSub name="DAC_OUT1" value="TRUE"/>
             <ModeSub name="DAC_OUT2" value="TRUE"/>
         </Mode>
         <Parameters>
-            <ParametersSub name="Trigger_Source_OUT2" value="NONE"/>
             <ParametersSub name="Trigger_Source_OUT1" value="NONE"/>
+            <ParametersSub name="Trigger_Source_OUT2" value="NONE"/>
         </Parameters>
     </DAC>
     <DEBUG>
@@ -60,6 +68,11 @@
             <ModeSub name="Debug interface" value="JTAG (5pin)"/>
         </Mode>
     </DEBUG>
+    <EMAC>
+        <Mode>
+            <ModeSub name="Mode" value="RMII"/>
+        </Mode>
+    </EMAC>
     <I2C1>
         <Mode>
             <ModeSub name="I2C" value="I2C"/>
@@ -129,6 +142,102 @@
             </ParametersGroup>
         </Tasks>
     </FREERTOS>
+    <LWIP>
+        <Mode>
+            <ModeSub name="Activated" value="TRUE"/>
+        </Mode>
+        <Parameters>
+            <ParametersSub name="EMAC_RI_Interrupt" value="1"/>
+            <ParametersSub name="LWIP_DHCP" value="0"/>
+            <ParametersSub name="IP_ADDRESS" value="192.168.30.239"/>
+            <ParametersSub name="NETMASK_ADDRESS" value="255.255.255.0"/>
+            <ParametersSub name="GATEWAY_ADDRESS" value="192.168.30.1"/>
+            <ParametersSub name="WITH_RTOS" value="1"/>
+            <ParametersSub name="NO_SYS" value="0"/>
+            <ParametersSub name="SYS_LIGHTWEIGHT_PROT" value="1"/>
+            <ParametersSub name="MEMP_NUM_ALTCP_PCB" value="5"/>
+            <ParametersSub name="MEMP_NUM_SYS_TIMEOUT" value="5"/>
+            <ParametersSub name="MEMP_NUM_API_MSG" value="8"/>
+            <ParametersSub name="MEMP_NUM_DNS_API_MSG" value="8"/>
+            <ParametersSub name="MEMP_NUM_SOCKET_SETGETSOCKOPT_DATA" value="8"/>
+            <ParametersSub name="MEMP_NUM_NETIFAPI_MSG" value="8"/>
+            <ParametersSub name="PBUF_LINK_HLEN" value="14"/>
+            <ParametersSub name="LWIP_ARP" value="1"/>
+            <ParametersSub name="ETHARP_TABLE_MATCH_NETIF" value="1"/>
+            <ParametersSub name="IP_REASSEMBLY" value="1"/>
+            <ParametersSub name="IP_FRAG" value="1"/>
+            <ParametersSub name="ICMP_TTL" value="255"/>
+            <ParametersSub name="RAW_TTL" value="255"/>
+            <ParametersSub name="DHCP_DOES_ARP_CHECK" value="0"/>
+            <ParametersSub name="LWIP_DHCP_MAX_DNS_SERVERS" value="2"/>
+            <ParametersSub name="LWIP_DNS_SECURE" value="7"/>
+            <ParametersSub name="UDP_TTL" value="255"/>
+            <ParametersSub name="TCP_TTL" value="255"/>
+            <ParametersSub name="TCP_WND" value="2144"/>
+            <ParametersSub name="TCP_QUEUE_OOSEQ" value="1"/>
+            <ParametersSub name="TCP_SND_BUF" value="1072"/>
+            <ParametersSub name="TCP_SND_QUEUELEN" value="9"/>
+            <ParametersSub name="TCP_SNDLOWAT" value="1071"/>
+            <ParametersSub name="TCP_SNDQUEUELOWAT" value="5"/>
+            <ParametersSub name="TCP_OOSEQ_BYTES_LIMIT(pcb)" value="0"/>
+            <ParametersSub name="TCP_OOSEQ_PBUFS_LIMIT(pcb)" value="0"/>
+            <ParametersSub name="TCP_WND_UPDATE_THRESHOLD" value="536"/>
+            <ParametersSub name="LWIP_CALLBACK_API" value="1"/>
+            <ParametersSub name="LWIP_HAVE_LOOPIF" value="0"/>
+            <ParametersSub name="LWIP_NETIF_LOOPBACK_MULTITHREADING" value="1"/>
+            <ParametersSub name="DEFAULT_UDP_RECVMBOX_SIZE" value="6"/>
+            <ParametersSub name="DEFAULT_TCP_RECVMBOX_SIZE" value="6"/>
+            <ParametersSub name="LWIP_SOCKET" value="1"/>
+            <ParametersSub name="PPPOL2TP_AUTH_SUPPORT" value="0"/>
+            <ParametersSub name="PPPOS_SUPPORT" value="0"/>
+            <ParametersSub name="LWIP_PPP_API" value="0"/>
+            <ParametersSub name="PPP_NUM_TIMEOUTS_PER_PCB" value="2"/>
+            <ParametersSub name="MEMP_NUM_PPPOS_INTERFACES" value="1"/>
+            <ParametersSub name="PPP_IPV4_SUPPORT" value="1"/>
+            <ParametersSub name="PPP_IPV6_SUPPORT" value="0"/>
+            <ParametersSub name="MPPE_SUPPORT" value="0"/>
+            <ParametersSub name="VJ_SUPPORT" value="0"/>
+            <ParametersSub name="PPP_MD5_RANDM" value="0"/>
+            <ParametersSub name="PPP_NUM_TIMEOUTS" value="0"/>
+            <ParametersSub name="LWIP_IPV6_SCOPES" value="0"/>
+            <ParametersSub name="LWIP_IPV6_REASS" value="0"/>
+            <ParametersSub name="LWIP_IPV6_AUTOCONFIG" value="0"/>
+            <ParametersSub name="LWIP_IPV6_ADDRESS_LIFETIMES" value="0"/>
+            <ParametersSub name="LWIP_DHCP6_MAX_DNS_SERVERS" value="2"/>
+            <ParametersSub name="LWIP_ICMP6" value="0"/>
+            <ParametersSub name="LWIP_IPV6_MLD" value="0"/>
+            <ParametersSub name="LWIP_ND6_QUEUEING" value="0"/>
+            <ParametersSub name="SNMP_LWIP_MIB2" value="0"/>
+            <ParametersSub name="LWIP_STATS" value="0"/>
+            <ParametersSub name="LINK_STATS" value="0"/>
+            <ParametersSub name="ETHARP_STATS" value="0"/>
+            <ParametersSub name="IP_STATS" value="0"/>
+            <ParametersSub name="IPFRAG_STATS" value="0"/>
+            <ParametersSub name="ICMP_STATS" value="0"/>
+            <ParametersSub name="IGMP_STATS" value="0"/>
+            <ParametersSub name="UDP_STATS" value="0"/>
+            <ParametersSub name="TCP_STATS" value="0"/>
+            <ParametersSub name="MEM_STATS" value="0"/>
+            <ParametersSub name="MEMP_STATS" value="0"/>
+            <ParametersSub name="SYS_STATS" value="0"/>
+            <ParametersSub name="IP6_STATS" value="0"/>
+            <ParametersSub name="ICMP6_STATS" value="0"/>
+            <ParametersSub name="IP6_FRAG_STATS" value="0"/>
+            <ParametersSub name="MLD6_STATS" value="0"/>
+            <ParametersSub name="ND6_STATS" value="0"/>
+            <ParametersSub name="MIB2_STATS" value="0"/>
+            <ParametersSub name="CHECKSUM_GEN_IP" value="0"/>
+            <ParametersSub name="CHECKSUM_GEN_UDP" value="0"/>
+            <ParametersSub name="CHECKSUM_GEN_TCP" value="0"/>
+            <ParametersSub name="CHECKSUM_GEN_ICMP" value="0"/>
+            <ParametersSub name="CHECKSUM_GEN_ICMP6" value="0"/>
+            <ParametersSub name="CHECKSUM_CHECK_IP" value="0"/>
+            <ParametersSub name="CHECKSUM_CHECK_UDP" value="0"/>
+            <ParametersSub name="CHECKSUM_CHECK_TCP" value="0"/>
+            <ParametersSub name="CHECKSUM_CHECK_ICMP" value="0"/>
+            <ParametersSub name="CHECKSUM_CHECK_ICMP6" value="0"/>
+        </Parameters>
+    </LWIP>
     <DMA>
         <ADC1>
             <ParametersSub name="Instance" value="DMA1_Channel1"/>
@@ -186,6 +295,8 @@
         <DMA1_Channel3_IRQHandler>0;5;0;1;0</DMA1_Channel3_IRQHandler>
         <DMA1_Channel4_IRQHandler>0;5;0;1;0</DMA1_Channel4_IRQHandler>
         <DMA1_Channel5_IRQHandler>0;5;0;1;0</DMA1_Channel5_IRQHandler>
+        <EMAC_IRQHandler>1;5;0;1;0</EMAC_IRQHandler>
+        <EMAC_WKUP_IRQHandler>0;5;0;1;0</EMAC_WKUP_IRQHandler>
         <DMA1_Channel6_IRQHandler>0;5;0;1;0</DMA1_Channel6_IRQHandler>
         <DMA1_Channel7_IRQHandler>0;5;0;1;0</DMA1_Channel7_IRQHandler>
         <FPU_IRQHandler>0;5;0;1;0</FPU_IRQHandler>
@@ -241,13 +352,21 @@
         <systicsel>1</systicsel>
     </ClockConfiguration>
     <PINInfo>
+        <PinSub pinname="PH0/HEXT_IN" signalname="CRM_HEXT_IN" signaltype="2"/>
+        <PinSub pinname="PH1/HEXT_OUT" signalname="CRM_HEXT_OUT" signaltype="2"/>
+        <PinSub pinname="PC1" signalname="EMAC_MDC" signaltype="2"/>
         <PinSub pinname="PA0" signalname="GPIO_Input" signaltype="3"/>
-        <PinSub pinname="PA3" signalname="ADC1_IN3" signaltype="2"/>
+        <PinSub pinname="PA1" signalname="EMAC_RMII_REF_CLK" signaltype="2"/>
+        <PinSub pinname="PA2" signalname="EMAC_MDIO" signaltype="2"/>
+        <PinSub pinname="PA3" signalname="ADC1_IN3" signaltype="3"/>
         <PinSub pinname="PA4" signalname="DAC_OUT1" signaltype="2"/>
         <PinSub pinname="PA5" signalname="DAC_OUT2" signaltype="2"/>
         <PinSub pinname="PA6" signalname="ADC1_IN6" signaltype="2"/>
-        <PinSub pinname="PB0" signalname="ADC1_IN8" signaltype="2"/>
-        <PinSub pinname="PB1" signalname="ADC1_IN9" signaltype="2"/>
+        <PinSub pinname="PA7" signalname="EMAC_RMII_CRS_DV" signaltype="2"/>
+        <PinSub pinname="PC4" signalname="EMAC_RMII_RXD0" signaltype="2"/>
+        <PinSub pinname="PC5" signalname="EMAC_RMII_RXD1" signaltype="2"/>
+        <PinSub pinname="PB0" signalname="ADC1_IN8" signaltype="3"/>
+        <PinSub pinname="PB1" signalname="ADC1_IN9" signaltype="3"/>
         <PinSub pinname="PE8" signalname="GPIO_Input" signaltype="3"/>
         <PinSub pinname="PE9" signalname="GPIO_Input" signaltype="3"/>
         <PinSub pinname="PE10" signalname="GPIO_Input" signaltype="3"/>
@@ -256,6 +375,9 @@
         <PinSub pinname="PE13" signalname="GPIO_Input" signaltype="3"/>
         <PinSub pinname="PE14" signalname="GPIO_Input" signaltype="3"/>
         <PinSub pinname="PE15" signalname="GPIO_Input" signaltype="3"/>
+        <PinSub pinname="PB11" signalname="EMAC_RMII_TX_EN" signaltype="2"/>
+        <PinSub pinname="PB12" signalname="EMAC_RMII_TXD0" signaltype="2"/>
+        <PinSub pinname="PB13" signalname="EMAC_RMII_TXD1" signaltype="2"/>
         <PinSub pinname="PB14" signalname="USART3_DE" signaltype="2"/>
         <PinSub pinname="PD8" signalname="USART3_TX" signaltype="2"/>
         <PinSub pinname="PD9" signalname="USART3_RX" signaltype="2"/>

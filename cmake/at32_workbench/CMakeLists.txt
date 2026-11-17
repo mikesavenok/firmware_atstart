@@ -17,6 +17,11 @@ set(WK_Include_Dirs
     ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/include
     ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/portable/memmang
     ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/portable/GCC/ARM_CM4F
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/port
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/apps/ping
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/port/arch
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/include
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/include/lwip
 )
 
 # AT32 WorkBench generated application sources
@@ -33,8 +38,12 @@ set(WK_Application_Src
     ${CMAKE_SOURCE_DIR}/project/src/wk_i2c.c
     ${CMAKE_SOURCE_DIR}/project/src/wk_usart.c
     ${CMAKE_SOURCE_DIR}/project/src/wk_dma.c
+    ${CMAKE_SOURCE_DIR}/project/src/wk_lwip.c
+    ${CMAKE_SOURCE_DIR}/project/src/wk_emac.c
     ${CMAKE_SOURCE_DIR}/startup_at32f435_437.s
     ${CMAKE_SOURCE_DIR}/project/src/freertos_app.c
+    ${CMAKE_SOURCE_DIR}/project/src/ethernetif.c
+    ${CMAKE_SOURCE_DIR}/project/src/sys_arch.c
 )
 
 # AT32 Drivers
@@ -82,6 +91,88 @@ set(FreeRTOS_Src
     ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/portable/memmang/heap_4.c
     ${CMAKE_SOURCE_DIR}/middlewares/freertos/source/stream_buffer.c
 )
+set(LWIP_Src
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/auth.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/ccp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/chap_ms.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/chap-md5.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/chap-new.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/demand.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/eap.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/ecp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/eui64.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/fsm.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/ipcp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/ipv6cp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/lcp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/magic.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/mppe.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/multilink.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/ppp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/pppapi.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/pppcrypt.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/pppoe.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/pppol2tp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/pppos.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/upap.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/utils.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ppp/vj.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/bridgeif.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/bridgeif_fdb.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/ethernet.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/lowpan6.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/lowpan6_ble.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/lowpan6_common.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/slipif.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/netif/zepif.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/api/api_lib.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/api/api_msg.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/api/err.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/api/if_api.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/api/netbuf.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/api/netdb.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/api/netifapi.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/api/sockets.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/api/tcpip.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/altcp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/altcp_alloc.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/altcp_tcp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/def.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/dns.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/inet_chksum.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/init.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ip.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/mem.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/memp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/netif.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/pbuf.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/raw.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/stats.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/sys.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/tcp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/tcp_in.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/tcp_out.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/timeouts.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/udp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv4/autoip.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv4/dhcp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv4/etharp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv4/icmp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv4/igmp.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv4/ip4.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv4/ip4_addr.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv4/ip4_frag.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv6/dhcp6.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv6/ethip6.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv6/icmp6.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv6/inet6.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv6/ip6.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv6/ip6_addr.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv6/ip6_frag.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv6/mld6.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/core/ipv6/nd6.c
+    ${CMAKE_SOURCE_DIR}/middlewares/3rd_party/lwip/src/apps/mqtt/mqtt.c
+)
 
 # Link directories setup
 set(WK_LINK_DIRS
@@ -92,6 +183,7 @@ set(WK_LINK_DIRS
 set(WK_LINK_LIBS
     AT32_Drivers
     FreeRTOS
+    LWIP
 )
 
 # Interface library for includes and symbols
@@ -108,6 +200,11 @@ target_link_libraries(AT32_Drivers PUBLIC at32_workbench)
 add_library(FreeRTOS OBJECT)
 target_sources(FreeRTOS PRIVATE ${FreeRTOS_Src})
 target_link_libraries(FreeRTOS PUBLIC at32_workbench)
+
+# Create LWIP static library
+add_library(LWIP OBJECT)
+target_sources(LWIP PRIVATE ${LWIP_Src})
+target_link_libraries(LWIP PUBLIC at32_workbench)
 
 # Add AT32 WorkBench generated application sources to the project
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${WK_Application_Src})

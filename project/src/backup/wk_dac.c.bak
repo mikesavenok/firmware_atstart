@@ -55,6 +55,12 @@ void wk_dac_init(void)
   gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
   gpio_init(GPIOA, &gpio_init_struct);
 
+  /* configure the OUT2 pin */
+  gpio_init_struct.gpio_pins = GPIO_PINS_5;
+  gpio_init_struct.gpio_mode = GPIO_MODE_ANALOG;
+  gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+  gpio_init(GPIOA, &gpio_init_struct);
+
   /*dac OUT1 init--------------------------------------------------------------------*/
   dac_trigger_enable(DAC1_SELECT, FALSE);
 
@@ -65,6 +71,17 @@ void wk_dac_init(void)
   /* add user code begin dac_init out1 */
 
   /* add user code end dac_init out1 */
+
+  /*dac OUT2 init--------------------------------------------------------------------*/
+  dac_trigger_enable(DAC2_SELECT, FALSE);
+
+  dac_output_buffer_enable(DAC2_SELECT, FALSE);
+
+  dac_enable(DAC2_SELECT, TRUE);
+
+  /* add user code begin dac_init out2 */
+
+  /* add user code end dac_init out2 */
 
   /* add user code begin dac_init 2 */
 

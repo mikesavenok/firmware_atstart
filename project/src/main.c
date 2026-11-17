@@ -28,12 +28,14 @@
 #include "at32f435_437_wk_config.h"
 #include "wk_adc.h"
 #include "wk_dac.h"
+#include "wk_emac.h"
 #include "wk_i2c.h"
 #include "wk_usart.h"
 #include "wk_dma.h"
 #include "wk_gpio.h"
 #include "wk_system.h"
 #include "freertos_app.h"
+#include "wk_lwip.h"
 
 /* private includes ----------------------------------------------------------*/
 /* add user code begin private includes */
@@ -201,6 +203,12 @@ int main(void)
 
   /* init i2c1 function. */
   wk_i2c1_init();
+
+  /* init emac function. */
+  wk_emac_init();
+
+  /* init lwip function. */
+  wk_lwip_init();
 
   /* add user code begin 2 */
   GPIO_Control_Init(&stGpioData);

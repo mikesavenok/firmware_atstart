@@ -27,6 +27,9 @@
 /* includes ------------------------------------------------------------------*/
 #include "at32f435_437_int.h"
 #include "wk_system.h"
+#include "wk_lwip.h"
+#include "ethernetif.h"
+
 #include "freertos_app.h"
 
 
@@ -269,9 +272,43 @@ void TMR6_DAC_GLOBAL_IRQHandler(void)
 
   wk_timebase_handler();
 
+  wk_time_user_handler();
+
   /* add user code begin TMR6_DAC_GLOBAL_IRQ 1 */
 
   /* add user code end TMR6_DAC_GLOBAL_IRQ 1 */
+}
+
+/**
+  * @brief  this function handles EMAC handler.
+  * @param  none
+  * @retval none
+  */
+void EMAC_IRQHandler(void)
+{
+  /* add user code begin EMAC_IRQ 0 */
+
+  /* add user code end EMAC_IRQ 0 */
+
+  if(emac_dma_interrupt_flag_get(EMAC_DMA_RI_FLAG) != RESET)
+  {
+    emac_dma_flag_clear(EMAC_DMA_RI_FLAG);
+
+    /* if enable freertos & lwip call eth_rxpkt_callback to receive data */
+    eth_rxpkt_callback();
+
+  	/* add user code begin EMAC_DMA_RI_FLAG */
+
+    /* add user code end EMAC_DMA_RI_FLAG */ 
+  }
+
+  /* add user code begin EMAC_DMA_NIS_FLAG */
+  emac_dma_flag_clear(EMAC_DMA_NIS_FLAG);
+  /* add user code end EMAC_DMA_NIS_FLAG */ 
+
+  /* add user code begin EMAC_IRQ 1 */
+
+  /* add user code end EMAC_IRQ 1 */
 }
 
 /* add user code begin 1 */
