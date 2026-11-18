@@ -58,7 +58,7 @@ extern "C" {
 /* exported functions ------------------------------------------------------- */
 
 #define DM9162                         
-#define PHY_ADDRESS                      (0x03)     /*!< relative to at32 board */
+#define PHY_ADDRESS                      (3)       /*!< relative to at32 board */
 #define PHY_CONTROL_REG                  (0x0)       /*!< basic mode control register */
 #define PHY_STATUS_REG                   (0x1)       /*!< basic mode status register */
 #define PHY_SPECIFIED_CS_REG             (0x11)       /*!< specified configuration and status register */

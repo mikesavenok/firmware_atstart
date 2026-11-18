@@ -45,7 +45,7 @@ OpenOCD, Cortex Live Watch 4 Гц, остановка на `main`). Через L
 | `wk_emac_diag_phy_addr` | первый ответивший адрес (3); только диагностика — драйвер всегда работает через сгенерированный `PHY_ADDRESS` |
 | `wk_emac_diag_phy_id1/id2` | ID PHY (0x0181 / 0xB8A0) |
 | `wk_emac_diag_bcr/bmsr/csr` | регистры 0x00 / 0x01 / 0x11, BMSR бит 2 = link up |
-| `wk_emac_diag_pll_hext` | 1 = PLL от HEXT (норма), 0 = от HICK → PHY не захватит 25 МГц (правка §3.1 в `../BOARD_ETH_NOTES.md`) |
+| `wk_emac_diag_pll_hext` | 1 = PLL от HEXT (норма), 0 = от HICK (RC ±1 %, PHY может не захватить 25 МГц — проверить `pllrcs` в `.ATWP`) |
 
 ## Типовые проблемы
 

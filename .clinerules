@@ -4,10 +4,33 @@
   затем `doc/PINMAP.md` при работе с железом.
 - Пользовательский код — только в блоках `/* add user code begin/end */` внутри
   сгенерированных файлов или в `project/user/**`.
-- Ручные правки в сгенерированных WorkBench файлах помечены ⚠ в
-  `BOARD_ETH_NOTES.md`; после перегенерации проекта их нужно повторить.
-- Сборка: `cmake --preset Debug` / `cmake --build build/Debug`.
-  Прошивка и отладка: `doc/BUILD_FLASH.md`.
+- После регенерации в WorkBench: сверить `git diff` по `project/src`,
+  `project/inc`, `project/user` — user-блоки должны остаться на месте. Ручных
+  правок нет: источник PLL задаётся в GUI Clock Configuration (`.ATWP`,
+  `pllrcs`: 0 = HEXT); после генерации проверить `CRM_PLL_SOURCE_HEXT`
+  в `wk_system_clock_config()` (на железе — `wk_emac_diag_pll_hext == 1`).
+  WorkBench перезаписывает комментарии и форматирование в сгенерированных
+  файлах — это ожидаемый дифф, знания держать в `doc/`.
+- Не патчить в сгенерированных файлах: `PHY_ADDRESS` в `wk_emac.h` (менять в
+  `.ATWP`, сейчас 0x03), `while(emac_dma_software_reset_get() == SET);` в
+  `wk_emac_init()` (защита от зависания стоит в блоке `emac_init 1` перед ней) и
+  сам `.ATWP` (только через GUI WorkBench). `libraries/**` — только чтение.
+- Бэкапы WorkBench (`project/inc/backup`, `project/src/backup`, `*.bak`) есть в
+  `.gitignore` — не коммитить.
+- Сборка: `cmake --preset Debug` / `cmake --build build/Debug`; готово = 0 ошибок
+  и без новых предупреждений. Ориентир размеров: FLASH ≈ 75.6 КБ, RAM ≈ 100.7 КБ
+  (heap FreeRTOS 64 КБ); резкое изменение — повод проверить, не откатилась ли
+  регенерация. Прошивка и отладка: `doc/BUILD_FLASH.md`.
+- После прошивки проверять EMAC: `wk_emac_diag_status` (0/1 — норма, −4 — нет
+  50 МГц REF_CLK), `wk_emac_diag_pll_hext` (1), `wk_emac_diag_phy_mask` (0x08).
+- Исходники: UTF-8 без BOM, перевод строки CRLF; при перезаписи файлов скриптами
+  сохранять CRLF.
 - `build/`, `.cache/`, `compile_commands.json` не коммитить (есть в `.gitignore`).
-- Комментарии в коде и сообщения коммитов — на русском.
+- Комментарии в коде и сообщения коммитов — на русском (в user-блоках
+  сгенерированных файлов допустим английский — это стиль WorkBench).
+- Один коммит = один этап; в сообщении — перечень изменений и фактические
+  размеры сборки.
+- PowerShell: перед чтением русского вывода git/компилятора ставить
+  `[Console]::OutputEncoding = [Text.Encoding]::UTF8`.
 - Сеть: 192.168.30.239/24, шлюз 192.168.30.1, DHCP выключен, MAC 00:00:44:45:56:01.
+

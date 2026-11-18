@@ -346,7 +346,7 @@
         <rtcsel>0</rtcsel>
         <rtcdiv>2</rtcdiv>
         <hext>8.000000</hext>
-        <pllrcs>1</pllrcs>
+        <pllrcs>0</pllrcs>
         <pllms>1</pllms>
         <pllns>125</pllns>
         <pllfr>4</pllfr>
