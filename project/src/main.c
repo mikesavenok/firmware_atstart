@@ -96,6 +96,9 @@ int main(void)
   /* config periph clock. */
   wk_periph_clock_config();
 
+  /* init clkout1 function. */
+  wk_clkout1_init();
+
   /* nvic config. */
   wk_nvic_config();
 
@@ -231,9 +234,7 @@ int main(void)
   while(1)
   {
     /* add user code begin 3 */
-		//GPIO_Control_Process(&stGpioData);
-		//Analog_Control_Process(&stAnalogControl);
-		//wk_delay_ms(10) ;
+
     /* add user code end 3 */
   }
 }

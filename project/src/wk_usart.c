@@ -193,7 +193,7 @@ void wk_usart3_init(void)
 
   /* add user code end usart3_init 1 */
 
-  /* configure the TX pin: pb10 (pd8 belongs to the emac crs_dv signal) */
+  /* configure the TX pin */
   gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE10, GPIO_MUX_7);
   gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_MODERATE;
   gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
@@ -202,7 +202,7 @@ void wk_usart3_init(void)
   gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
   gpio_init(GPIOB, &gpio_init_struct);
 
-  /* configure the RX pin: pb11 (pd9 belongs to the emac rxd0 signal) */
+  /* configure the RX pin */
   gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE11, GPIO_MUX_7);
   gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_MODERATE;
   gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;

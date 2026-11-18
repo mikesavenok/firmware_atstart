@@ -5,6 +5,11 @@
 
 > Общий статус проекта и следующий этап — в `doc/README.md`, карта пинов — `doc/PINMAP.md`.
 
+**После регенерации WorkBench 18.11.2026 осталась одна ручная правка — источник PLL
+(§3.1).** Адрес PHY, защита от зависания на сбросе EMAC DMA и автосогласование больше
+не требуют правок сгенерированных строк: они перенесены в блоки
+`/* add user code begin ... */`, а пины RMII / USART3 задаются в `.ATWP`.
+
 ## 1. Почему Ethernet не работал
 
 Симптомы: RJ45-светодиоды не горят, сетевой адаптер ПК показывает «Disconnected»,
@@ -20,6 +25,10 @@
    отвечал по MDIO.
 3. **25 МГц для PHY.** На плате нет кварца у DM9162 (`CRYSTAL_ON_PHY = 0`), такт
    даёт МК: PA8 = CLKOUT1 (PLL 250 МГц / 5 / 2 = 25 МГц).
+
+> Сейчас пункты 1 и 2 обеспечиваются настройками `.ATWP` (пины EMAC и PE15/PG15
+> как GPIO output), пункт 3 — сгенерированной `wk_clkout1_init()` плюс
+> `wk_emac_phy_clock_config()` в user-блоке `wk_emac.c`.
 
 ## 2. Актуальная карта пинов Ethernet
 
@@ -44,40 +53,64 @@ Modbus RTU работает на **USART1** (PA9/PA10 + DE PA12), его пра�
 
 ## 3. Изменённые файлы
 
-### `project/src/wk_emac.c`
-* блок `/* add user code begin 0 */` (безопасно при регенерации):
-  * глобал `wk_emac_phy_address` (по умолчанию 0x03) — адрес PHY больше не константа;
-  * `wk_emac_phy_clock_config()` — PA8 = CLKOUT1 25 МГц;
+### 3.1 ⚠ `project/src/at32f435_437_wk_config.c` — источник тактирования PLL
+
+Единственная оставшаяся ручная правка. Несмотря на `<pllrcs>1</pllrcs>` (= HEXT) в
+`.ATWP`, генератор пишет в `wk_system_clock_config()`:
+
+```c
+crm_pll_config(CRM_PLL_SOURCE_HICK, 125, 1, CRM_PLL_FR_4);   /* генерируется */
+crm_pll_config(CRM_PLL_SOURCE_HEXT, 125, 1, CRM_PLL_FR_4);   /* нужно нам */
+```
+
+Частота в обоих случаях 250 МГц (HICK тоже 8 МГц), но точность RC-генератора ±1 %,
+а CLKOUT1 = 25 МГц питает PHY — DM9162 на такой частоте не захватывает PLL.
+После прошивки проверить `wk_emac_diag_pll_hext` (1 = PLL от HEXT).
+
+### 3.2 `project/src/wk_emac.c` — только user-блоки, генерируемые строки не правятся
+
+* `/* add user code begin 0 */`:
+  * `wk_emac_phy_clock_config()` — PA8 = CLKOUT1 25 МГц + пауза 50 мс на захват;
   * `wk_emac_phy_hardware_reset()` — тактирует GPIOG, настраивает PE15/PG15 как
-    выходы, снимает power-down (PG15 = 0) и выдаёт импульс RESET# (PE15 = 0 → 1);
-  * `wk_emac_phy_scan()` — перебор MDIO 0..31, первый ответивший PHY становится
-    адресом `PHY_ADDRESS` (страховка от другого strapping);
-  * диагностические переменные `wk_emac_diag_*`.
-* `/* add user code begin emac_init 1 */` — вызовы clock + hardware reset
-  **до** сброса EMAC DMA (иначе SWR не сбрасывается).
+    выходы, снимает power-down (PG15 = 0), выдаёт импульс RESET# (PE15 = 0 → 1);
+  * `wk_emac_rmii_ref_clk_config()` — mux PA1 (REF_CLK) + выбор RMII до сброса DMA;
+  * `wk_emac_dma_reset_guarded()` — тот же сброс EMAC DMA, но с ограничением по
+    времени вместо бесконечного `while(emac_dma_software_reset_get() == SET);`;
+  * `wk_emac_phy_scan()` — перебор MDIO 0..31 **только для диагностики**;
+  * `wk_emac_diag_*` + `wk_emac_diag_pll_hext`.
+* `/* add user code begin emac_init 1 */` — clock + hardware reset + mux PA1 +
+  `wk_emac_dma_reset_guarded()`; при таймауте статус `-4` и `return ERROR`
+  **до** сгенерированного бесконечного ожидания. Поэтому сгенерированная строка
+  `while(emac_dma_software_reset_get() == SET);` входит уже со сброшенным SWR и
+  не может подвесить старт.
 * `/* add user code begin emac_phy_init 0 */` — `wk_emac_phy_scan()` перед
   программным сбросом PHY.
-* `/* add user code begin emac_phy_init 2 */` — снимок BCR/BMSR/спец. CSR.
-* таймаут SWR — статус `-4`; `/* add user code begin emac_init 3 */` — статус `0`.
-* ⚠ **сгенерированные строки**: пины RMII заменены на PD8/PD9/PD10, PG11/PG13/PG14.
+* `/* add user code begin emac_phy_init 2 */` — снимок BCR/BMSR/CSR.
+* `auto_nego` — генерируется `EMAC_AUTO_NEGOTIATION_ON` (`.ATWP`: Auto
+  Negotiation = Enable). `emac_control_config()` это поле не использует; оно нужно
+  только `wk_emac_speed_config()`, который вызывается из `ethernetif_update_config()`
+  (link-up колбэк LwIP) и выставляет скорость/дуплекс MAC по результату переговоров
+  PHY. Форсирование OFF больше не требуется.
 
-### `project/inc/wk_emac.h`
-* ⚠ `#define PHY_ADDRESS (0x03)` заменён на `extern uint8_t wk_emac_phy_address;`
-  `#define PHY_ADDRESS (wk_emac_phy_address)`.
-* блок `/* add user code begin exported functions */` — extern-объявления
-  `wk_emac_diag_*`.
+### 3.3 `project/inc/wk_emac.h`
 
-### `project/src/wk_usart.c`
-* ⚠ в `wk_usart3_init()` TX/RX переведены с PD8/PD9 на PB10/PB11 (AF7).
-  DE остался PB14.
+* только `/* add user code begin exported functions */`: extern `wk_emac_diag_*`.
+* `#define PHY_ADDRESS (0x03)` — сгенерированная строка, не правится
+  (`.ATWP`: PHY address = 3).
 
-### `project/src/wk_lwip.c`
+### 3.4 `project/src/wk_lwip.c`
+
 * `/* add user code begin link_update 1 */` — живой снимок BMSR в
   `wk_emac_diag_bmsr`.
 
-### `project/src/at32f435_437_wk_config.c`
-* ранее (предыдущая сессия): PLL 250 МГц от HEXT, `wk_emac_phy_clock_config()`
-  вынесена в user code.
+### 3.5 Прочие сгенерированные файлы
+
+* `wk_gpio.c` / `wk_usart.c` — пины RMII (PD8/PD9/PD10, PG11/PG13/PG14) и USART3
+  (PB10/PB11/PB14) приходят из `.ATWP`, ручных правок нет.
+* `main.c` — `wk_clkout1_init()` (PA8 = PLL/5/2 = 25 МГц) генерируется и
+  вызывается автоматически; `wk_emac_phy_clock_config()` её дублирует без
+  конфликта (та же настройка + пауза).
+* `wk_adc.c` — ADC1 на 6 каналов (IN3, IN6, IN8, IN9, IN10, IN12) генерируется.
 
 ## 4. Диагностика через AT-Link / OpenOCD
 
@@ -90,6 +123,7 @@ Modbus RTU работает на **USART1** (PA9/PA10 + DE PA12), его пра�
 | `wk_emac_diag_phy_addr` | найденный адрес PHY |
 | `wk_emac_diag_phy_id1/id2` | регистры 0x02/0x03 (DM9162: 0x0181B8A0) |
 | `wk_emac_diag_bcr/bmsr/csr` | регистры 0x00 / 0x01 / 0x11 (BMSR бит 2 = link up) |
+| `wk_emac_diag_pll_hext` | 1 = PLL тактируется от HEXT (норма), 0 = от HICK (PHY не захватит 25 МГц, см. §3.1), 0xFF = проверка не выполнялась |
 
 Пример (PowerShell):
 
@@ -101,7 +135,7 @@ $o='C:\AT32IDE\OpenOCD\bin\openocd.exe'; $s='C:\AT32IDE\OpenOCD\share\openocd\sc
    -c "init" -c "halt" -c "mdw 0x20000088 4" -c "mdw 0x2000bfa8 6" -c "resume" -c "shutdown"
 ```
 
-Ожидаемо: `status = 0`, `phy_mask = 0x00000008`, `phy_addr = 3`,
+Ожидаемо: `status = 0`, `pll_hext = 1`, `phy_mask = 0x00000008`, `phy_addr = 3`,
 `id1/id2 = 0x0181/0xB8A0`, `bmsr` с установленным битом 2 (link up).
 
 ## 5. Проверка работоспособности
@@ -115,9 +149,11 @@ ping -S 192.168.30.244 192.168.30.239                          # 4/4, TTL=255
 
 ## 6. Ограничения
 
-* При перегенерации проекта в WorkBench нужно повторить строки, помеченные ⚠.
-* MAC форсирован 100 Мбит/полный дуплекс (`auto_nego = OFF`), PHY при этом
-  автосогласуется; линк с ПК поднимается на 100FD. Если понадобится
-  автосогласование на стороне MAC — включить `EMAC_AUTO_NEGOTIATION_ON`.
+* При перегенерации проекта в WorkBench нужно повторить только правку §3.1
+  (одна строка — источник PLL).
+* MAC и PHY автосогласуются (`auto_nego = ON` из `.ATWP`, скорость/дуплекс MAC
+  выставляет link-up колбэк LwIP); линк с ПК поднимается на 100FD.
+* Если кабель не подключён при старте, `wk_emac_init()` не блокируется: линк
+  поднимется позже (опрос PHY каждые 500 мс в `ethernetif_set_link`).
 * Wi-Fi адаптер ПК находится в той же подсети 192.168.30.0/24, поэтому при
   проверке нужно привязывать источник (`ping -S 192.168.30.244`) или отключать Wi-Fi.

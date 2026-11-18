@@ -8,7 +8,14 @@
 #ifndef USER_ANALOG_CONTROL_H_
 #define USER_ANALOG_CONTROL_H_
 
-#define ADC_CHANNELS_COUNT 4 // Задел на масштабирование: задаем количество каналов АЦП
+/* Количество и порядок каналов должны совпадать с настройкой ADC1 в wk_adc1_init():
+   rank 1..6 = IN3, IN6, IN8, IN9, IN10, IN12 */
+#define ADC_CHANNELS_COUNT 6
+
+/* Индекс в adc_raw[] -> пин МК -> вход АЦП:
+     0 -> PA3 (ADC1_IN3)    3 -> PB1 (ADC1_IN9)
+     1 -> PA6 (ADC1_IN6)    4 -> PC0 (ADC1_IN10)
+     2 -> PB0 (ADC1_IN8)    5 -> PC2 (ADC1_IN12) */
 
 #include "at32f435_437_wk_config.h"
 

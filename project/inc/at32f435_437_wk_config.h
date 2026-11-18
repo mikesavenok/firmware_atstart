@@ -169,6 +169,9 @@ extern "C" {
   /* config periph clock. */
   void wk_periph_clock_config(void);
 
+  /* init clkout1 function. */
+  void wk_clkout1_init(void);
+
   /* nvic config. */
   void wk_nvic_config(void);
 

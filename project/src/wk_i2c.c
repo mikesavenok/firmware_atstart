@@ -68,7 +68,7 @@ void wk_i2c1_init(void)
   gpio_init_struct.gpio_pins = GPIO_PINS_7;
   gpio_init(GPIOB, &gpio_init_struct);
 
-  i2c_init(I2C1, 0, 0xC0F03030);
+  i2c_init(I2C1, 0, 0xA0F03131);
   i2c_own_address1_set(I2C1, I2C_ADDRESS_MODE_7BIT, 0x0);
   i2c_ack_enable(I2C1, TRUE);
   i2c_clock_stretch_enable(I2C1, TRUE);

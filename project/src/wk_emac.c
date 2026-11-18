@@ -49,8 +49,10 @@
 #define WK_EMAC_PHY_PWDN_PORT      GPIOG
 #define WK_EMAC_PHY_PWDN_PIN       GPIO_PINS_15
 
-/* mdio address of the phy, 0x03 per schematic, replaced by the scan result */
-uint8_t wk_emac_phy_address = 0x03;
+/* the mdio address of the phy is not a variable any more: workbench generates
+   "#define PHY_ADDRESS (3)" in wk_emac.h (schematic: dm9162 address = 0x03), so
+   a regenerated project keeps working without touching the generated header.
+   the mdio scan below only records which addresses answered (diagnostics). */
 
 /* diagnostics snapshot, readable from a debugger / openocd:
      status  : -1 = not started, -4 = emac dma software reset timeout (no
@@ -66,6 +68,9 @@ volatile uint16_t wk_emac_diag_phy_id2  = 0;
 volatile uint16_t wk_emac_diag_bcr      = 0;
 volatile uint16_t wk_emac_diag_bmsr     = 0;
 volatile uint16_t wk_emac_diag_csr      = 0;
+/* 1 = pll is fed by hext (crystal, what the phy needs), 0 = pll is fed by
+   hick (internal rc, the dm9162 cannot lock on it), 0xff = not checked yet */
+volatile uint8_t  wk_emac_diag_pll_hext = 0xFF;
 
 /* the dm9162 phy of the at-start-f437 board is used without its own crystal
    (CRYSTAL_ON_PHY = 0), so the 25 mhz reference clock has to be delivered by
@@ -94,6 +99,11 @@ static void wk_emac_phy_clock_config(void)
   /* clkout1 = pll / div1 / div2 = 250 mhz / 5 / 2 = 25 mhz */
   crm_clock_out1_set(CRM_CLKOUT1_PLL);
   crm_clkout_div_set(CRM_CLKOUT_INDEX_1, CRM_CLKOUT_DIV1_5, CRM_CLKOUT_DIV2_2);
+
+  /* the dm9162 multiplies the 25 mhz reference clock up for its own pll: an rc
+     based pll (hick) is off by about 1% and the phy will not lock on it, so
+     remember for the debugger which source feeds the pll */
+  wk_emac_diag_pll_hext = (CRM->pllcfg_bit.pllrcs == CRM_PLL_SOURCE_HEXT) ? 1 : 0;
 
   /* give the phy internal pll time to lock on the new reference clock */
   wk_delay_ms(50);
@@ -159,16 +169,65 @@ static void wk_emac_phy_scan(void)
 
     wk_emac_diag_phy_mask |= (uint32_t)1 << addr;
 
-    /* keep the first responder, remember its id for the report */
+    /* keep the first responder, remember its id for the report; the address is
+       informational only, the driver keeps using the generated PHY_ADDRESS */
     if(wk_emac_diag_phy_addr == 0xFF)
     {
       wk_emac_diag_phy_addr = addr;
       wk_emac_diag_phy_id1 = id1;
       wk_emac_diag_phy_id2 = id2;
-      wk_emac_phy_address = addr;
     }
   }
 }
+/* mux the rmii reference clock input (pa1) and select rmii mode. the generated
+   init repeats this a few lines later, but the emac dma software reset needs the
+   50 mhz ref_clk already running, so the pin has to be ready before it. */
+static void wk_emac_rmii_ref_clk_config(void)
+{
+  gpio_init_type gpio_init_struct;
+
+  crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
+
+  /* rmii has to be selected before the mac samples the ref_clk pin */
+  scfg_emac_interface_set(SCFG_EMAC_SELECT_RMII);
+
+  gpio_default_para_init(&gpio_init_struct);
+  gpio_init_struct.gpio_pins = GPIO_PINS_1;
+  gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
+  gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+  gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+  gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_MODERATE;
+  gpio_init(GPIOA, &gpio_init_struct);
+  gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE1, GPIO_MUX_11);
+}
+
+/* bounded copy of the generated pair
+     emac_dma_software_reset_set();
+     while(emac_dma_software_reset_get() == SET);
+   the swr bit is cleared by the emac only when the rmii ref_clk runs, so a
+   timeout here means: no 25 mhz clkout1 on pa8, phy held in reset/power down or
+   phy not soldered. report it instead of hanging the startup, and run it before
+   the generated wait so that the generated line is always entered with a
+   cleared swr bit (that keeps the generated file free of manual patches). */
+static error_status wk_emac_dma_reset_guarded(void)
+{
+  uint32_t dma_reset_timeout = PHY_TIMEOUT;
+
+  emac_dma_software_reset_set();
+
+  while((emac_dma_software_reset_get() == SET) && (dma_reset_timeout > 0))
+  {
+    dma_reset_timeout--;
+  }
+
+  if(dma_reset_timeout == 0)
+  {
+    return ERROR;
+  }
+
+  return SUCCESS;
+}
+
 /* add user code end 0 */
 
 uint8_t macaddr[6];
@@ -382,6 +441,21 @@ error_status wk_emac_init(void)
   wk_emac_phy_clock_config();
   wk_emac_phy_hardware_reset();
 
+  /* everything of the emac init that could hang is handled here, before the
+     generated lines run: mux pa1, run one bounded dma software reset and leave
+     with an error if the 50 mhz ref_clk is not alive. on success the swr bit is
+     already cleared, so the unconditional generated wait further down returns
+     immediately and the generated file needs no manual patch at all. */
+  wk_emac_rmii_ref_clk_config();
+  if(wk_emac_dma_reset_guarded() != SUCCESS)
+  {
+    /* dma reset never completed: no 50 mhz ref_clk from the phy (check
+       pa8 = 25 mhz clkout1, pe15 reset#, pg15 power down and the phy
+       soldering), abort init instead of hanging in the generated loop */
+    wk_emac_diag_status = -4;
+    return ERROR;
+  }
+
   /* add user code end emac_init 1*/
 
   /* configure the MDC pin */
@@ -411,7 +485,7 @@ error_status wk_emac_init(void)
   gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
   gpio_init(GPIOA, &gpio_init_struct);
 
-  /* configure the RMII_CRS_DV pin: pd8 on the at-start-f437 board */
+  /* configure the RMII_CRS_DV pin */
   gpio_pin_mux_config(GPIOD, GPIO_PINS_SOURCE8, GPIO_MUX_11);
   gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_MODERATE;
   gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
@@ -420,7 +494,7 @@ error_status wk_emac_init(void)
   gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
   gpio_init(GPIOD, &gpio_init_struct);
 
-  /* configure the RMII_RXD0 pin: pd9 on the at-start-f437 board */
+  /* configure the RMII_RXD0 pin */
   gpio_pin_mux_config(GPIOD, GPIO_PINS_SOURCE9, GPIO_MUX_11);
   gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_MODERATE;
   gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
@@ -429,7 +503,7 @@ error_status wk_emac_init(void)
   gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
   gpio_init(GPIOD, &gpio_init_struct);
 
-  /* configure the RMII_RXD1 pin: pd10 on the at-start-f437 board */
+  /* configure the RMII_RXD1 pin */
   gpio_pin_mux_config(GPIOD, GPIO_PINS_SOURCE10, GPIO_MUX_11);
   gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_MODERATE;
   gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
@@ -438,7 +512,7 @@ error_status wk_emac_init(void)
   gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
   gpio_init(GPIOD, &gpio_init_struct);
 
-  /* configure the RMII_TX_EN pin: pg11 on the at-start-f437 board */
+  /* configure the RMII_TX_EN pin */
   gpio_pin_mux_config(GPIOG, GPIO_PINS_SOURCE11, GPIO_MUX_11);
   gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_MODERATE;
   gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
@@ -447,7 +521,7 @@ error_status wk_emac_init(void)
   gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
   gpio_init(GPIOG, &gpio_init_struct);
 
-  /* configure the RMII_TXD0 pin: pg13 on the at-start-f437 board */
+  /* configure the RMII_TXD0 pin */
   gpio_pin_mux_config(GPIOG, GPIO_PINS_SOURCE13, GPIO_MUX_11);
   gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_MODERATE;
   gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
@@ -456,7 +530,7 @@ error_status wk_emac_init(void)
   gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
   gpio_init(GPIOG, &gpio_init_struct);
 
-  /* configure the RMII_TXD1 pin: pg14 on the at-start-f437 board */
+  /* configure the RMII_TXD1 pin */
   gpio_pin_mux_config(GPIOG, GPIO_PINS_SOURCE14, GPIO_MUX_11);
   gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_MODERATE;
   gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
@@ -471,32 +545,12 @@ error_status wk_emac_init(void)
   /* software reset emac dma */
   emac_dma_software_reset_set();
 
-  /* note: manual patch of the generated code - the unconditional
-     while(emac_dma_software_reset_get() == SET); is replaced by a bounded wait
-     so that a missing phy reference clock reports an error instead of
-     blocking the whole startup */
-  {
-    uint32_t dma_reset_timeout;
-
-    dma_reset_timeout = PHY_TIMEOUT;
-    while((emac_dma_software_reset_get() == SET) && (dma_reset_timeout > 0))
-    {
-      dma_reset_timeout--;
-    }
-
-    if(dma_reset_timeout == 0)
-    {
-      /* dma reset never completed: no 50 mhz ref_clk from the phy (check
-         pa8 = 25 mhz clkout1, pe15 reset# and the phy soldering), abort init */
-      wk_emac_diag_status = -4;
-      return ERROR;
-    }
-  }
+  while(emac_dma_software_reset_get() == SET);
 
   emac_clock_range_set();
 
   emac_control_para_init(&mac_control_para);
-  mac_control_para.auto_nego = EMAC_AUTO_NEGOTIATION_OFF;
+  mac_control_para.auto_nego = EMAC_AUTO_NEGOTIATION_ON;
   mac_control_para.duplex_mode = EMAC_FULL_DUPLEX;
   mac_control_para.fast_ethernet_speed = EMAC_SPEED_100MBPS;
   mac_control_para.ipv4_checksum_offload = TRUE;

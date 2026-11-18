@@ -1,19 +1,21 @@
 # AT32F437ZMT7_WorkBench — заметки по проекту
 
 ПЛК на AT-START-F437 (AT32F437ZMT7 + DM9162, RMII): 3× RS-485 (Modbus RTU),
-4× ADC, DAC, 4 DO, 8 DI, Ethernet 100 Мбит + LwIP, FreeRTOS.
+6× ADC, DAC, 8 DO, 8 DI, Ethernet 100 Мбит + LwIP, FreeRTOS.
 
 **Cline: начинай с раздела «Где остановились».**
 
-## Где остановились (17.11.2026, коммит `39088d0`)
+## Где остановились (18.11.2026, после перегенерации WorkBench)
 
 | Что | Состояние |
 |---|---|
-| Сборка / прошивка | OK, `build/Debug`, FLASH 75224 B, RAM 67944 B, прошивка `Verified OK` |
-| Ethernet (EMAC + LwIP + DM9162) | Работает: `Ethernet 2` = Up/100 Mbps, `ping 192.168.30.239` = 4/4 TTL=255 |
+| Сборка | OK, `build/Debug`, 0 ошибок (прошивка — см. `BUILD_FLASH.md`) |
+| Перегенерация WorkBench | Выполнена: ADC1 = 6 каналов, DI = PE7..PE14 (pull-down), DO = PD12 + PG2..PG8, LED = PD13..PD15, USART3 = PB10/PB11/PB14, FreeRTOS heap 64 КБ, `wk_clkout1_init()` |
+| Ethernet (EMAC + LwIP + DM9162) | Код восстановлен после регенерации (лог прошлых прогонов: Up/100 Mbps, `ping 192.168.30.239` 4/4) — проверить на железе после прошивки |
 | Modbus RTU (USART1, slave 1) | Работает: `01 03 00 00 00 01 84 0A` → `01 03 02 04 D2 3A D9` |
 | USART2 / USART3 (RS-485) | Настроены, на железе не проверялись |
-| Карта регистров Modbus | Заглушка: регистр 0 = 1234, DI/ADC/DO/DAC в регистры не пишутся |
+| Карта регистров Modbus | 10 регистров: DI=0, ADC0..5=1..6, DO=7, DAC=8 (регистр 9 — резерв) |
+| User-код GPIO | `gpio_control.c`: DI → `di_state`, `GPIO_Control_ApplyOutputs()` → DO1..DO8 |
 
 Следующий этап (согласован): **Modbus TCP Server на порту 502 поверх LwIP**,
 общая карта регистров с RTU под мьютексом.
@@ -48,10 +50,12 @@ ping -S 192.168.30.244 192.168.30.239
 
 ## Что важно помнить
 
-* Правки в файлах, сгенерированных WorkBench, помечены ⚠ в `../BOARD_ETH_NOTES.md`
-  (RMII-пины, `PHY_ADDRESS`, USART3 → PB10/PB11). После перегенерации проекта в
-  WorkBench их нужно повторить — иначе Ethernet снова перестанет работать.
-* MAC форсирован 100 Мбит/полный дуплекс (`auto_nego = OFF`), PHY автосогласуется.
+* После перегенерации WorkBench осталась **одна** ручная правка — источник PLL
+  (`CRM_PLL_SOURCE_HEXT`, ⚠ §3.1 в `../BOARD_ETH_NOTES.md`): генератор пишет HICK,
+  и PHY не захватывает 25 МГц. Всё остальное (адрес PHY, таймаут сброса EMAC DMA,
+  автосогласование, пины RMII/USART3) живёт в user-блоках и в `.ATWP`.
+* MAC и PHY автосогласуются (`auto_nego = ON`), скорость/дуплекс MAC выставляются
+  в link-up колбэке LwIP через `wk_emac_speed_config()`.
 * Wi-Fi адаптер ПК находится в 192.168.30.0/24, поэтому `ping` — только с `-S`,
   либо отключить Wi-Fi.
 * Пользовательский код живёт в блоках `/* add user code begin ... */` и в

@@ -30,7 +30,7 @@ void Analog_Control_Init(S_AnalogControl *data) {
 	// 2. Сначала отключаем канал (он был включен в main.c), чтобы разблокировать регистры DMA
 	dma_channel_enable(DMA1_CHANNEL1, FALSE);
 
-	// Привязываем DMA1_CHANNEL1: из регистра результата ADC1->odt в массив data->adc_raw (4 элемента)
+	// Привязываем DMA1_CHANNEL1: из регистра результата ADC1->odt в массив data->adc_raw (ADC_CHANNELS_COUNT элементов)
 	wk_dma_channel_config(DMA1_CHANNEL1,
 	                      (uint32_t)&(ADC1->odt),
 	                      (uint32_t)data->adc_raw,

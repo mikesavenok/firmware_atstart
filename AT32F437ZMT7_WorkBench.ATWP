@@ -14,7 +14,7 @@
         </Mode>
         <Parameters>
             <ParametersSub name="ClockPrescaler" value="ADC_HCLK_DIV_12"/>
-            <ParametersSub name="Clock" value="24000000"/>
+            <ParametersSub name="Clock" value="20833333"/>
         </Parameters>
     </ADC-Common>
     <ADC1>
@@ -23,6 +23,8 @@
             <ModeSub name="IN6" value="TRUE"/>
             <ModeSub name="IN8" value="TRUE"/>
             <ModeSub name="IN9" value="TRUE"/>
+            <ModeSub name="IN10" value="TRUE"/>
+            <ModeSub name="IN12" value="TRUE"/>
         </Mode>
         <Parameters>
             <ParametersSub name="EnableOrdinaryConversion" value="ENABLE"/>
@@ -30,27 +32,35 @@
             <ParametersSub name="OrdinaryTriggerSource" value="ADC_ORDINARY_TRIG_SOFTWARE"/>
             <ParametersSub name="DMATransferNonCombinedMode" value="TRUE"/>
             <ParametersSub name="DMARequestContinuationNonCombinedMode" value="TRUE"/>
-            <ParametersSub name="NbrOfOrdinarySequence" value="4"/>
-            <ParametersSub name="Channel_OrdinarySequence_1" value="ADC_CHANNEL_6"/>
+            <ParametersSub name="NbrOfOrdinarySequence" value="6"/>
+            <ParametersSub name="Channel_OrdinarySequence_1" value="ADC_CHANNEL_3"/>
             <ParametersSub name="SamplingTime_OrdinarySequence_1" value="ADC_SAMPLETIME_640_5"/>
-            <ParametersSub name="SamplingRate_OrdinarySequence_1" value="0.037"/>
+            <ParametersSub name="SamplingRate_OrdinarySequence_1" value="0.032"/>
             <ParametersSub name="Channel_OrdinarySequence_2" value="ADC_CHANNEL_6"/>
             <ParametersSub name="SamplingTime_OrdinarySequence_2" value="ADC_SAMPLETIME_640_5"/>
-            <ParametersSub name="SamplingRate_OrdinarySequence_2" value="0.037"/>
-            <ParametersSub name="Channel_OrdinarySequence_3" value="ADC_CHANNEL_6"/>
+            <ParametersSub name="SamplingRate_OrdinarySequence_2" value="0.032"/>
+            <ParametersSub name="Channel_OrdinarySequence_3" value="ADC_CHANNEL_8"/>
             <ParametersSub name="SamplingTime_OrdinarySequence_3" value="ADC_SAMPLETIME_640_5"/>
-            <ParametersSub name="SamplingRate_OrdinarySequence_3" value="0.037"/>
-            <ParametersSub name="Channel_OrdinarySequence_4" value="ADC_CHANNEL_6"/>
+            <ParametersSub name="SamplingRate_OrdinarySequence_3" value="0.032"/>
+            <ParametersSub name="Channel_OrdinarySequence_4" value="ADC_CHANNEL_9"/>
             <ParametersSub name="SamplingTime_OrdinarySequence_4" value="ADC_SAMPLETIME_640_5"/>
-            <ParametersSub name="SamplingRate_OrdinarySequence_4" value="0.037"/>
+            <ParametersSub name="SamplingRate_OrdinarySequence_4" value="0.032"/>
+            <ParametersSub name="Channel_OrdinarySequence_5" value="ADC_CHANNEL_10"/>
+            <ParametersSub name="SamplingTime_OrdinarySequence_5" value="ADC_SAMPLETIME_640_5"/>
+            <ParametersSub name="SamplingRate_OrdinarySequence_5" value="0.032"/>
+            <ParametersSub name="Channel_OrdinarySequence_6" value="ADC_CHANNEL_12"/>
+            <ParametersSub name="SamplingTime_OrdinarySequence_6" value="ADC_SAMPLETIME_640_5"/>
+            <ParametersSub name="SamplingRate_OrdinarySequence_6" value="0.032"/>
         </Parameters>
     </ADC1>
     <CRM>
         <Mode>
             <ModeSub name="HEXT" value="HEXT-External-Oscillator"/>
+            <ModeSub name="Clock-out1" value="TRUE"/>
         </Mode>
         <Parameters>
             <ParametersSub name="HEXT" value="HEXT_CRYSTAL"/>
+            <ParametersSub name="Clock-out1" value="CLKOUT_ENABLE"/>
         </Parameters>
     </CRM>
     <DAC>
@@ -65,20 +75,24 @@
     </DAC>
     <DEBUG>
         <Mode>
-            <ModeSub name="Debug interface" value="JTAG (5pin)"/>
+            <ModeSub name="Debug interface" value="SWD"/>
         </Mode>
     </DEBUG>
     <EMAC>
         <Mode>
             <ModeSub name="Mode" value="RMII"/>
         </Mode>
+        <Parameters>
+            <ParametersSub name="Auto_Negotiation" value="EMAC_AUTO_NEGOTIATION_ON"/>
+            <ParametersSub name="DM9162_PHY_address" value="3"/>
+        </Parameters>
     </EMAC>
     <I2C1>
         <Mode>
             <ModeSub name="I2C" value="I2C"/>
         </Mode>
         <Parameters>
-            <ParametersSub name="Timing_Configuration_Value" value="0xC0F03030"/>
+            <ParametersSub name="Timing_Configuration_Value" value="0xA0F03131"/>
             <ParametersSub name="DualAddressMode" value="DISABLE"/>
         </Parameters>
     </I2C1>
@@ -96,7 +110,7 @@
             <ModeSub name="Hardware Flow Control (RS485)" value="TRUE"/>
         </Mode>
         <Parameters>
-            <ParametersSub name="RealBaudRate" value="115200"/>
+            <ParametersSub name="RealBaudRate" value="115207"/>
         </Parameters>
     </USART1>
     <USART2>
@@ -105,7 +119,7 @@
             <ModeSub name="Hardware Flow Control (RS485)" value="TRUE"/>
         </Mode>
         <Parameters>
-            <ParametersSub name="RealBaudRate" value="115200"/>
+            <ParametersSub name="RealBaudRate" value="115207"/>
         </Parameters>
     </USART2>
     <USART3>
@@ -114,7 +128,7 @@
             <ModeSub name="Hardware Flow Control (RS485)" value="TRUE"/>
         </Mode>
         <Parameters>
-            <ParametersSub name="RealBaudRate" value="115200"/>
+            <ParametersSub name="RealBaudRate" value="115207"/>
         </Parameters>
     </USART3>
     <FREERTOS>
@@ -123,16 +137,16 @@
         </Mode>
         <Parameters>
             <ParametersSub name="MCU_SRAM_SIZE" value="393216"/>
-            <ParametersSub name="configCPU_CLOCK_HZ" value="288000000"/>
+            <ParametersSub name="configCPU_CLOCK_HZ" value="250000000"/>
             <ParametersSub name="configUSE_RECURSIVE_MUTEXES" value="1"/>
-            <ParametersSub name="TOTAL_HEAP_SIZE" value="32768"/>
+            <ParametersSub name="TOTAL_HEAP_SIZE" value="65536"/>
             <ParametersSub name="configTIMER_TASK_PRIORITY" value="0x2"/>
         </Parameters>
         <Tasks>
             <ParametersGroup>
                 <ParametersSub name="TaskName" value="my_task01"/>
                 <ParametersSub name="TaskPriority" value="0"/>
-                <ParametersSub name="TaskStackSize" value="128"/>
+                <ParametersSub name="TaskStackSize" value="256"/>
                 <ParametersSub name="TaskEntryFunction" value="my_task01_func"/>
                 <ParametersSub name="TaskCodeGenerationOption" value="Default"/>
                 <ParametersSub name="TaskParameters" value="NULL"/>
@@ -303,29 +317,29 @@
         <DMAMUX_IRQHandler>0;5;0;1;0</DMAMUX_IRQHandler>
     </NVIC>
     <GPIO>
+        <Signal SignalName="GPIO_Input" PinName="PE7">
+            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_DOWN"/>
+        </Signal>
         <Signal SignalName="GPIO_Input" PinName="PE8">
-            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_UP"/>
+            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_DOWN"/>
         </Signal>
         <Signal SignalName="GPIO_Input" PinName="PE9">
-            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_UP"/>
+            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_DOWN"/>
         </Signal>
         <Signal SignalName="GPIO_Input" PinName="PE10">
-            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_UP"/>
+            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_DOWN"/>
         </Signal>
         <Signal SignalName="GPIO_Input" PinName="PE11">
-            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_UP"/>
+            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_DOWN"/>
         </Signal>
         <Signal SignalName="GPIO_Input" PinName="PE12">
-            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_UP"/>
+            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_DOWN"/>
         </Signal>
         <Signal SignalName="GPIO_Input" PinName="PE13">
-            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_UP"/>
+            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_DOWN"/>
         </Signal>
         <Signal SignalName="GPIO_Input" PinName="PE14">
-            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_UP"/>
-        </Signal>
-        <Signal SignalName="GPIO_Input" PinName="PE15">
-            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_UP"/>
+            <Parameters name="GPIO_PullType_Set" value="GPIO_PULL_DOWN"/>
         </Signal>
     </GPIO>
     <ClockConfiguration>
@@ -334,7 +348,7 @@
         <hext>8.000000</hext>
         <pllrcs>1</pllrcs>
         <pllms>1</pllms>
-        <pllns>144</pllns>
+        <pllns>125</pllns>
         <pllfr>4</pllfr>
         <sclkselect>1</sclkselect>
         <ahbdiv>1</ahbdiv>
@@ -343,9 +357,9 @@
         <usbdiv>6.0</usbdiv>
         <hicktousb>1</hicktousb>
         <hicktosclk>0</hicktosclk>
-        <clkout1>0</clkout1>
-        <clkout1div1>1</clkout1div1>
-        <clkout1div2>1</clkout1div2>
+        <clkout1>3</clkout1>
+        <clkout1div1>5</clkout1div1>
+        <clkout1div2>2</clkout1div2>
         <clkout2>0</clkout2>
         <clkout2div1>1</clkout2div1>
         <clkout2div2>1</clkout2div2>
@@ -354,7 +368,9 @@
     <PINInfo>
         <PinSub pinname="PH0/HEXT_IN" signalname="CRM_HEXT_IN" signaltype="2"/>
         <PinSub pinname="PH1/HEXT_OUT" signalname="CRM_HEXT_OUT" signaltype="2"/>
+        <PinSub pinname="PC0" signalname="ADC1_IN10" signaltype="3"/>
         <PinSub pinname="PC1" signalname="EMAC_MDC" signaltype="2"/>
+        <PinSub pinname="PC2" signalname="ADC1_IN12" signaltype="3"/>
         <PinSub pinname="PA0" signalname="GPIO_Input" signaltype="3"/>
         <PinSub pinname="PA1" signalname="EMAC_RMII_REF_CLK" signaltype="2"/>
         <PinSub pinname="PA2" signalname="EMAC_MDIO" signaltype="2"/>
@@ -362,11 +378,9 @@
         <PinSub pinname="PA4" signalname="DAC_OUT1" signaltype="2"/>
         <PinSub pinname="PA5" signalname="DAC_OUT2" signaltype="2"/>
         <PinSub pinname="PA6" signalname="ADC1_IN6" signaltype="2"/>
-        <PinSub pinname="PA7" signalname="EMAC_RMII_CRS_DV" signaltype="2"/>
-        <PinSub pinname="PC4" signalname="EMAC_RMII_RXD0" signaltype="2"/>
-        <PinSub pinname="PC5" signalname="EMAC_RMII_RXD1" signaltype="2"/>
         <PinSub pinname="PB0" signalname="ADC1_IN8" signaltype="3"/>
         <PinSub pinname="PB1" signalname="ADC1_IN9" signaltype="3"/>
+        <PinSub pinname="PE7" signalname="GPIO_Input" signaltype="3"/>
         <PinSub pinname="PE8" signalname="GPIO_Input" signaltype="3"/>
         <PinSub pinname="PE9" signalname="GPIO_Input" signaltype="3"/>
         <PinSub pinname="PE10" signalname="GPIO_Input" signaltype="3"/>
@@ -374,28 +388,37 @@
         <PinSub pinname="PE12" signalname="GPIO_Input" signaltype="3"/>
         <PinSub pinname="PE13" signalname="GPIO_Input" signaltype="3"/>
         <PinSub pinname="PE14" signalname="GPIO_Input" signaltype="3"/>
-        <PinSub pinname="PE15" signalname="GPIO_Input" signaltype="3"/>
-        <PinSub pinname="PB11" signalname="EMAC_RMII_TX_EN" signaltype="2"/>
-        <PinSub pinname="PB12" signalname="EMAC_RMII_TXD0" signaltype="2"/>
-        <PinSub pinname="PB13" signalname="EMAC_RMII_TXD1" signaltype="2"/>
-        <PinSub pinname="PB14" signalname="USART3_DE" signaltype="2"/>
-        <PinSub pinname="PD8" signalname="USART3_TX" signaltype="2"/>
-        <PinSub pinname="PD9" signalname="USART3_RX" signaltype="2"/>
+        <PinSub pinname="PE15" signalname="GPIO_Output" signaltype="3"/>
+        <PinSub pinname="PB10" signalname="USART3_TX" signaltype="3"/>
+        <PinSub pinname="PB11" signalname="USART3_RX" signaltype="3"/>
+        <PinSub pinname="PB14" signalname="USART3_DE" signaltype="3"/>
+        <PinSub pinname="PD8" signalname="EMAC_RMII_CRS_DV" signaltype="2"/>
+        <PinSub pinname="PD9" signalname="EMAC_RMII_RXD0" signaltype="2"/>
+        <PinSub pinname="PD10" signalname="EMAC_RMII_RXD1" signaltype="2"/>
         <PinSub pinname="PD12" signalname="GPIO_Output" signaltype="3"/>
         <PinSub pinname="PD13" signalname="GPIO_Output" signaltype="3"/>
         <PinSub pinname="PD14" signalname="GPIO_Output" signaltype="3"/>
         <PinSub pinname="PD15" signalname="GPIO_Output" signaltype="3"/>
+        <PinSub pinname="PG2" signalname="GPIO_Output" signaltype="3"/>
+        <PinSub pinname="PG3" signalname="GPIO_Output" signaltype="3"/>
+        <PinSub pinname="PG4" signalname="GPIO_Output" signaltype="3"/>
+        <PinSub pinname="PG5" signalname="GPIO_Output" signaltype="3"/>
+        <PinSub pinname="PG6" signalname="GPIO_Output" signaltype="3"/>
+        <PinSub pinname="PG7" signalname="GPIO_Output" signaltype="3"/>
+        <PinSub pinname="PG8" signalname="GPIO_Output" signaltype="3"/>
+        <PinSub pinname="PA8" signalname="CRM_CLKOUT1" signaltype="2"/>
         <PinSub pinname="PA9" signalname="USART1_TX" signaltype="2"/>
         <PinSub pinname="PA10" signalname="USART1_RX" signaltype="2"/>
         <PinSub pinname="PA12" signalname="USART1_DE" signaltype="2"/>
         <PinSub pinname="PA13" signalname="DEBUG_JTMS_SWDIO" signaltype="2"/>
         <PinSub pinname="PA14" signalname="DEBUG_JTCK_SWCLK" signaltype="2"/>
-        <PinSub pinname="PA15" signalname="DEBUG_JTDI" signaltype="2"/>
-        <PinSub pinname="PD4" signalname="USART2_DE" signaltype="2"/>
-        <PinSub pinname="PD5" signalname="USART2_TX" signaltype="2"/>
-        <PinSub pinname="PD6" signalname="USART2_RX" signaltype="2"/>
-        <PinSub pinname="PB3" signalname="DEBUG_JTDO" signaltype="2"/>
-        <PinSub pinname="PB4" signalname="DEBUG_NJTRST" signaltype="2"/>
+        <PinSub pinname="PD4" signalname="USART2_DE" signaltype="3"/>
+        <PinSub pinname="PD5" signalname="USART2_TX" signaltype="3"/>
+        <PinSub pinname="PD6" signalname="USART2_RX" signaltype="3"/>
+        <PinSub pinname="PG11" signalname="EMAC_RMII_TX_EN" signaltype="2"/>
+        <PinSub pinname="PG13" signalname="EMAC_RMII_TXD0" signaltype="2"/>
+        <PinSub pinname="PG14" signalname="EMAC_RMII_TXD1" signaltype="2"/>
+        <PinSub pinname="PG15" signalname="GPIO_Output" signaltype="3"/>
         <PinSub pinname="PB6" signalname="I2C1_SCL" signaltype="2"/>
         <PinSub pinname="PB7" signalname="I2C1_SDA" signaltype="2"/>
     </PINInfo>

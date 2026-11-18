@@ -57,14 +57,8 @@ extern "C" {
 
 /* exported functions ------------------------------------------------------- */
 
-#define DM9162
-/* at-start-f437 (at32f437zmt7): the on board dm9162 answers on mdio address 3
-   (schematic note "dm9162 address = 0x03"), address 1 is used by dp83848
-   boards. the value is not hard coded any more: wk_emac_phy_scan() probes the
-   whole mdio range 0..31 during the phy init and replaces the default when a
-   phy answers there (see wk_emac.c). 0x03 stays as the fallback. */
-extern uint8_t wk_emac_phy_address;
-#define PHY_ADDRESS                      (wk_emac_phy_address)    /*!< relative to at32 board */
+#define DM9162                         
+#define PHY_ADDRESS                      (0x03)     /*!< relative to at32 board */
 #define PHY_CONTROL_REG                  (0x0)       /*!< basic mode control register */
 #define PHY_STATUS_REG                   (0x1)       /*!< basic mode status register */
 #define PHY_SPECIFIED_CS_REG             (0x11)       /*!< specified configuration and status register */
@@ -104,6 +98,13 @@ extern volatile uint16_t wk_emac_diag_phy_id2;
 extern volatile uint16_t wk_emac_diag_bcr;
 extern volatile uint16_t wk_emac_diag_bmsr;
 extern volatile uint16_t wk_emac_diag_csr;
+/* 1 = pll fed by hext (ok), 0 = pll fed by hick (rc, phy will not lock),
+   0xff = not checked yet */
+extern volatile uint8_t  wk_emac_diag_pll_hext;
+/* PHY_ADDRESS (0x03) above is generated from the work bench setting
+   "phy address = 3" and must stay untouched: wk_emac_phy_scan() only reports
+   which mdio addresses answered (diag_phy_mask / diag_phy_addr). if the phy ever
+   moves to another address, change it in at32 work bench, not here. */
 
 /* add user code end exported functions */
 

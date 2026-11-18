@@ -4,3 +4,7 @@ build/
 # Локальные настройки среды и кэш анализатора кода
 .cache/
 compile_commands.json
+
+# Временные бэкапы AT32 WorkBench
+*.bak
+**/backup/
