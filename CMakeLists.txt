@@ -46,8 +46,12 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     project/user/analog/analog_control.c
     project/user/gpio/gpio_control.c
-    project/user/modbus/modbus_rtu.c
-    project/user/modbus/modbus_slave.c
+    project/user/port/com_port.c
+    project/user/modbus/modbus_table.c
+    project/user/modbus/modbus_rtu_slave.c
+    project/user/modbus/modbus_rtu_master.c
+    project/user/modbus/modbus_tcp_slave.c
+    project/user/kbus/io_modules.c
     # Add user sources here
 )
 

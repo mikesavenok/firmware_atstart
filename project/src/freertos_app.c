@@ -13,7 +13,8 @@
 /* add user code begin private includes */
 #include "gpio/gpio_control.h"
 #include "analog/analog_control.h"
-#include "modbus/modbus_slave.h" // подключаем заголовок Slave
+#include "port/com_port.h"
+#include "modbus/modbus_rtu_slave.h" // слой Modbus RTU Slave (адрес + CRC + таблица)
 /* add user code end private includes */
 
 /* private typedef -----------------------------------------------------------*/
@@ -23,6 +24,13 @@
 
 /* private define ------------------------------------------------------------*/
 /* add user code begin private define */
+/* Стеки задач в словах (StackType_t = 4 байта). */
+/* Modbus RTU: буферы кадра лежат в stComPort1 / stModbusRtuSlave1, крупных локальных
+   массивов нет — 256 слов (1 КБ) хватает. */
+#define APP_MODBUS_RTU_STACK_WORDS  ( 256u )
+/* Modbus TCP: задачу ModbusTcpSlave_Task пока не создаём, но при её добавлении
+   третьим аргументом xTaskCreate() ставим 512 (2 КБ) — netconn и LwIP вызывают
+   друг друга глубоко, 1 КБ (256 слов) им мало. */
 
 /* add user code end private define */
 
@@ -35,7 +43,8 @@
 /* add user code begin private variables */
 extern S_GpioTest stGpioData;
 extern S_AnalogControl stAnalogControl;
-extern S_ModbusSlave stModbusSlave1; // даём файлу доступ к нашему stModbusSlave1 из main.c
+extern S_ComPort stComPort1;         // физический порт RS-485 (USART1 + DMA), определён в main.c
+extern S_ModbusRtuSlave stModbusRtuSlave1; // Modbus RTU Slave, определён в main.c
 /* add user code end private variables */
 
 /* private function prototypes --------------------------------------------*/
@@ -84,6 +93,20 @@ void vApplicationGetTimerTaskMemory( StaticTask_t ** ppxTimerTaskTCBBuffer, Stac
 }
 
 /* add user code begin 1 */
+// [FreeRTOS] Хук срабатывает, если FreeRTOS нашёл испорченный «водяной знак» стека
+// (configCHECK_FOR_STACK_OVERFLOW = 2 в FreeRTOSConfig.h). Отключаем прерывания и
+// стоим: отладчик покажет и виновника (xStackOverflowTask), и имя задачи, и стек вызовов.
+TaskHandle_t volatile xStackOverflowTask;
+void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName)
+{
+    xStackOverflowTask = xTask;   // смотреть в Live Watch отладчика
+    (void)pcTaskName;             // имя задачи видно в стеке вызовов
+    taskDISABLE_INTERRUPTS();
+    for (;;)
+    {
+    }
+}
+
 void modbus_task_func(void *pvParameters)
 {
     (void)pvParameters;
@@ -91,12 +114,15 @@ void modbus_task_func(void *pvParameters)
     for (;;)
     {
         // [FreeRTOS] Задача СПИТ и не тратит ресурсы CPU, пока прерывание IDLE не нажмет семафор
-        if (xSemaphoreTake(stModbusSlave1.port->rx_sem, portMAX_DELAY) == pdTRUE)
+        if (xSemaphoreTake(stComPort1.rx_sem, portMAX_DELAY) == pdTRUE)
         {
-            // Проснулись! Разбираем принятый пакет и отправляем ответ через DMA
-            ModbusSlave_ProcessRequest(&stModbusSlave1,
-                                       stModbusSlave1.port->rx_buf,
-                                       stModbusSlave1.port->rx_len);
+            // Проснулись! Разбираем принятый кадр и отправляем ответ через DMA
+            ModbusRtuSlave_ProcessRequest(&stModbusRtuSlave1,
+                                          stComPort1.rx_buf,
+                                          stComPort1.rx_len);
+
+            // Кадр разобран — сообщаем драйверу, что приёмный буфер снова свободен
+            ComPort_ReleaseFrame(&stComPort1);
         }
     }
 }
@@ -127,7 +153,8 @@ void freertos_task_create(void)
 void wk_freertos_init(void)
 {
   /* add user code begin freertos_init 0 */
-  xTaskCreate(modbus_task_func, "modbus_task", 256, NULL, 3, NULL); // создаём вторую задачу — modbus_task
+  // Вторая задача: приоритет 3 выше, чем у my_task01 (0), — обмен по RS-485 не ждёт цикла ввода-вывода
+  xTaskCreate(modbus_task_func, "modbus_task", APP_MODBUS_RTU_STACK_WORDS, NULL, 3, NULL);
   /* add user code end freertos_init 0 */
 
   /* enter critical */
@@ -168,6 +195,8 @@ void my_task01_func(void *pvParameters)
   /* add user code begin my_task01_func 1 */
     GPIO_Control_Process(&stGpioData);
     Analog_Control_Process(&stAnalogControl);
+    // TODO: когда физические входы/выходы МК будут доделаны — связать stGpioData / stAnalogControl
+    // с сегментами S_ModbusSlaveTable (под ModbusTable_Lock) здесь или в отдельной задаче.
     vTaskDelay(10);
   /* add user code end my_task01_func 1 */
   }

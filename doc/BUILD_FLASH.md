@@ -10,7 +10,7 @@ cmake --preset Debug          # конфигурация (один раз)
 cmake --build build/Debug     # сборка
 ```
 
-Размеры на момент коммита `39088d0`: FLASH 75224 B, RAM 67944 B.
+Размеры (этап «каркасы KBus/Modbus + защита стека»): FLASH 78252 B, RAM 105712 B.
 
 ## Прошивка (AT-Link, OpenOCD из AT32IDE)
 
@@ -26,7 +26,13 @@ cmake --build build/Debug     # сборка
 
 `.vscode/launch.json` → конфигурация **Debug AT32F437 (AT-Link)** (cortex-debug +
 OpenOCD, Cortex Live Watch 4 Гц, остановка на `main`). Через Live Watch удобно
-смотреть `stModbusSlave1`, `stAnalogControl`, `stGpioData`, `wk_emac_diag_*`.
+смотреть `stModbusTable1`, `stComPort1`, `stModbusRtuSlave1`, `stAnalogControl`,
+`stGpioData`, `wk_emac_diag_*`. По Modbus в первую очередь интересны счётчики:
+`stComPort1.rx_dropped`, `stComPort1.rx_len`,
+`stModbusRtuSlave1.total_requests`, `stModbusRtuSlave1.broadcast_requests`,
+`stModbusRtuSlave1.crc_errors`, `stModbusTable1.exception_count`. Если сработала
+защита стека, МК стоит в `vApplicationStackOverflowHook()`, виновная задача — в
+`xStackOverflowTask`.
 
 ## Диагностика EMAC без отладчика
 

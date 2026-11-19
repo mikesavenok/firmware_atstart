@@ -207,6 +207,12 @@ standard names. */
 #define xPortPendSVHandler PendSV_Handler
 
 /* add user code begin 1 */
+/* Проверка переполнения стека задач: 2 — FreeRTOS затирает стек узором 0xA5 и на
+   каждом переключении контекста сверяет его хвост. При порче вызывается хук
+   vApplicationStackOverflowHook() (project/src/freertos_app.c) — останов с
+   отключёнными прерываниями, чтобы отладчик показал виновную задачу.
+   Важно для будущей ModbusTcpSlave_Task: LwIP/netconn имеют глубокую вложенность. */
+#define configCHECK_FOR_STACK_OVERFLOW  2
 
 /* add user code end 1 */
 
