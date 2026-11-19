@@ -113,17 +113,19 @@
    а один только TCP_SND_BUF (2 * TCP_MSS = 1072) съедает почти весь этот пул.
    LWIP_NOASSERT выше отключает проверки, поэтому нехватка проявилась бы молча
    (netconn_listen() вернул бы ERR_MEM и сервер Modbus TCP не поднялся бы).
-   8192 — с запасом на pcb и служебные блоки; RAM AT32F437 (384 КБ) это позволяет. */
-#define MEM_SIZE                        8192
+   12288 — с запасом на три одновременных TCP-клиента (у каждого свой TCP_SND_BUF
+   и очередь pbuf); RAM AT32F437 (384 КБ) это позволяет. */
+#define MEM_SIZE                        12288
 /* Таймауты netconn: без этих опций макросы netconn_set_recvtimeout()/sendtimeout()
    вообще не определены, а полуоткрытый сокет (кабель выдернули — FIN/RST не придёт)
    вешает задачу в netconn_recv() навсегда. */
 #define LWIP_SO_RCVTIMEO                1
 #define LWIP_SO_SNDTIMEO                1
-/* Запас пулов: TIME_WAIT держит tcp_pcb из MEMP_TCP_PCB (по умолчанию 5, а при
-   рестартах клиента их накапливается до десятка), netconn'ов нужно 2 (listen + клиент). */
-#define MEMP_NUM_TCP_PCB                10
-#define MEMP_NUM_NETCONN                6
+/* Запас пулов под Modbus TCP с несколькими клиентами (MODBUS_TCP_MAX_CLIENTS = 3):
+   netconn'ов нужно 1 (listen) + 3 (клиентских) + запас на переподключения;
+   TIME_WAIT держит tcp_pcb из MEMP_TCP_PCB, поэтому 16, а не 3. */
+#define MEMP_NUM_TCP_PCB                16
+#define MEMP_NUM_NETCONN                10
 
 /*--- Очереди и пулы под netconn-сервер Modbus TCP ---------------------------
    Те же параметры есть в GUI WorkBench (LwIP -> Options); здесь они заданы
@@ -138,7 +140,8 @@
 #define TCPIP_MBOX_SIZE                 16
 
 /* Очередь accept: SYN-ACK уже ушёл, а если acceptmbox полон, accept_function()
-   возвращает ERR_MEM и LwIP абортит новое соединение (клиент видит RST). */
+   возвращает ERR_MEM и LwIP абортит новое соединение (клиент видит RST).
+   8 — с запасом: 3 слота-задачи плюс подключения, ждущие свободный слот. */
 #undef  DEFAULT_ACCEPTMBOX_SIZE
 #define DEFAULT_ACCEPTMBOX_SIZE         8
 
@@ -157,9 +160,10 @@
 /* Ключевой параметр: по умолчанию MEMP_NUM_NETBUF = 2! netconn_recv() для TCP
    аллоцирует netbuf на каждый принятый сегмент (api_msg.c, recv_tcp ->
    netbuf_new); при исчерпании пула recv_tcp возвращает ERR_MEM, данные не
-   подтверждаются, окно TCP закрывается — клиент ждёт ответа вечно. */
+   подтверждаются, окно TCP закрывается — клиент ждёт ответа вечно.
+   12 = по 3-4 netbuf на каждый из трёх клиентов (pipelining запросов). */
 #undef  MEMP_NUM_NETBUF
-#define MEMP_NUM_NETBUF                 8
+#define MEMP_NUM_NETBUF                 12
 
 /* Сообщения «приложение -> стек» (по умолчанию 8) и «драйвер -> стек»
    (по умолчанию 8): по 8 хватает, но INPKT поднимаем — это единственный путь

@@ -10,12 +10,11 @@ cmake --preset Debug          # конфигурация (один раз)
 cmake --build build/Debug     # сборка
 ```
 
-Размеры (этап «Восстановление Ethernet после обрыва кабеля + idle-таймаут TCP
-10 с»): FLASH 91212 B, RAM 114048 B (+544 B FLASH / +48 B RAM к предыдущему
-этапу — `wk_eth_emac_restart()` и счётчики линка в `ethernetif.c`, проверка
-линка в `ethernetif_update_config()`; крупные изменения были раньше: +12 КБ
-FLASH — код LwIP netconn/TCP, +7.5 КБ RAM — `MEM_SIZE` 8192 и пулы LwIP в
-`lwipopts.h`).
+Размеры (этап «Modbus TCP: до трёх одновременных клиентов»): FLASH 91704 B,
+RAM 120440 B (+492 B FLASH / +6392 B RAM к предыдущему этапу — пул задач-слотов
+`modbus_tcp0..2` вместо одной задачи, rx/tx буферы на слот, `MEM_SIZE` 8192 →
+12288 и пулы LwIP в `lwipopts.h`; крупные изменения были раньше: +12 КБ FLASH —
+код LwIP netconn/TCP).
 
 ## Прошивка (AT-Link, OpenOCD из AT32IDE)
 
@@ -34,8 +33,9 @@ OpenOCD, Cortex Live Watch 4 Гц, остановка на `main`). Через L
 смотреть `stModbusTable1`, `stComPort1`, `stModbusRtuSlave1`, `stModbusTcpSlave1`,
 `stAnalogControl`, `stGpioData`, `wk_emac_diag_*`. Счётчики Modbus:
 `stComPort1.rx_dropped`, `stModbusRtuSlave1.total_requests` / `broadcast_requests` /
-`crc_errors`, `stModbusTcpSlave1.is_started` / `total_requests`,
-`stModbusTable1.exception_count`. Если сработала защита стека, МК стоит в
+`crc_errors`, `stModbusTcpSlave1.is_started` / `accept_count` /
+`client_close_count` / `clients[n].total_requests` / `clients[n].last_recv_err` /
+`clients[n].last_write_err`, `stModbusTable1.exception_count`. Если сработала защита стека, МК стоит в
 `vApplicationStackOverflowHook()`, виновная задача — в `xStackOverflowTask`.
 
 ## Диагностика EMAC без отладчика

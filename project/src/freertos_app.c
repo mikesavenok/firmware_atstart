@@ -47,6 +47,10 @@ extern S_AnalogControl stAnalogControl;
 extern S_ComPort stComPort1;         // физический порт RS-485 (USART1 + DMA), определён в main.c
 extern S_ModbusRtuSlave stModbusRtuSlave1; // Modbus RTU Slave, определён в main.c
 extern S_ModbusTcpSlave stModbusTcpSlave1; // Modbus TCP Slave, определён в main.c
+
+/* Имена задач слотов Modbus TCP: суффикс = индекс слота, чтобы в отладчике и в
+   vApplicationStackOverflowHook сразу было видно, какая задача упала. */
+static const char *const app_modbus_tcp_task_names[] = { "modbus_tcp0", "modbus_tcp1", "modbus_tcp2" };
 /* add user code end private variables */
 
 /* private function prototypes --------------------------------------------*/
@@ -157,8 +161,17 @@ void wk_freertos_init(void)
   /* add user code begin freertos_init 0 */
   // Вторая задача: приоритет 3 выше, чем у my_task01 (0), — обмен по RS-485 не ждёт цикла ввода-вывода
   xTaskCreate(modbus_task_func, "modbus_task", APP_MODBUS_RTU_STACK_WORDS, NULL, 3, NULL);
-  // Третья задача: Modbus TCP Slave на порту 502, тот же приоритет 3
-  xTaskCreate(ModbusTcpSlave_Task, "modbus_tcp", APP_MODBUS_TCP_STACK_WORDS, &stModbusTcpSlave1, 3, NULL);
+  // Modbus TCP Slave на порту 502: пул из MODBUS_TCP_MAX_CLIENTS задач-слотов
+  // (каждая спит в netconn_accept() на общем listen-сокете), приоритет 3
+  for (uint8_t i = 0u; i < MODBUS_TCP_MAX_CLIENTS; i++)
+  {
+    const uint32_t name_count = (uint32_t)(sizeof(app_modbus_tcp_task_names) /
+                                           sizeof(app_modbus_tcp_task_names[0]));
+    const char *task_name = (i < name_count) ? app_modbus_tcp_task_names[i] : "modbus_tcp";
+
+    xTaskCreate(ModbusTcpSlave_Task, task_name, APP_MODBUS_TCP_STACK_WORDS,
+                &stModbusTcpSlave1.worker_params[i], 3, NULL);
+  }
   /* add user code end freertos_init 0 */
 
   /* enter critical */
