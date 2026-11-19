@@ -15,6 +15,7 @@
 #include "analog/analog_control.h"
 #include "port/com_port.h"
 #include "modbus/modbus_rtu_slave.h" // слой Modbus RTU Slave (адрес + CRC + таблица)
+#include "modbus/modbus_tcp_slave.h" // слой Modbus TCP Slave (netconn, порт 502)
 /* add user code end private includes */
 
 /* private typedef -----------------------------------------------------------*/
@@ -28,9 +29,9 @@
 /* Modbus RTU: буферы кадра лежат в stComPort1 / stModbusRtuSlave1, крупных локальных
    массивов нет — 256 слов (1 КБ) хватает. */
 #define APP_MODBUS_RTU_STACK_WORDS  ( 256u )
-/* Modbus TCP: задачу ModbusTcpSlave_Task пока не создаём, но при её добавлении
-   третьим аргументом xTaskCreate() ставим 512 (2 КБ) — netconn и LwIP вызывают
-   друг друга глубоко, 1 КБ (256 слов) им мало. */
+/* Modbus TCP: netconn и LwIP вызывают друг друга глубоко, 1 КБ (256 слов) им мало,
+   поэтому 512 слов (2 КБ). Переполнение ловит configCHECK_FOR_STACK_OVERFLOW. */
+#define APP_MODBUS_TCP_STACK_WORDS  ( 512u )
 
 /* add user code end private define */
 
@@ -45,6 +46,7 @@ extern S_GpioTest stGpioData;
 extern S_AnalogControl stAnalogControl;
 extern S_ComPort stComPort1;         // физический порт RS-485 (USART1 + DMA), определён в main.c
 extern S_ModbusRtuSlave stModbusRtuSlave1; // Modbus RTU Slave, определён в main.c
+extern S_ModbusTcpSlave stModbusTcpSlave1; // Modbus TCP Slave, определён в main.c
 /* add user code end private variables */
 
 /* private function prototypes --------------------------------------------*/
@@ -155,6 +157,8 @@ void wk_freertos_init(void)
   /* add user code begin freertos_init 0 */
   // Вторая задача: приоритет 3 выше, чем у my_task01 (0), — обмен по RS-485 не ждёт цикла ввода-вывода
   xTaskCreate(modbus_task_func, "modbus_task", APP_MODBUS_RTU_STACK_WORDS, NULL, 3, NULL);
+  // Третья задача: Modbus TCP Slave на порту 502, тот же приоритет 3
+  xTaskCreate(ModbusTcpSlave_Task, "modbus_tcp", APP_MODBUS_TCP_STACK_WORDS, &stModbusTcpSlave1, 3, NULL);
   /* add user code end freertos_init 0 */
 
   /* enter critical */

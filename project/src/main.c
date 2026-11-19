@@ -44,6 +44,7 @@
 #include "port/com_port.h"
 #include "modbus/modbus_table.h"
 #include "modbus/modbus_rtu_slave.h"
+#include "modbus/modbus_tcp_slave.h"
 /* add user code end private includes */
 
 /* private typedef -----------------------------------------------------------*/
@@ -68,6 +69,7 @@ S_AnalogControl stAnalogControl; // структура аналогового к
 S_ComPort stComPort1;           // физический порт RS-485 №1 (USART1 + DMA1, буферы и семафор)
 S_ModbusSlaveTable stModbusTable1;   // общая 4-сегментная таблица ПЛК (одна для RTU и TCP)
 S_ModbusRtuSlave stModbusRtuSlave1;  // Modbus RTU Slave на порту №1
+S_ModbusTcpSlave stModbusTcpSlave1;  // Modbus TCP Slave на порту 502 (сокеты создаются в задаче)
 
 /* add user code end private variables */
 
@@ -224,6 +226,9 @@ int main(void)
 
    // Готовим общую таблицу: катушки, дискретные входы, входные и хранные регистры + мьютекс
    ModbusTable_Init(&stModbusTable1);
+
+   // Modbus TCP Slave (порт 502) на той же таблице; сокет создаётся уже в задаче
+   ModbusTcpSlave_Init(&stModbusTcpSlave1, &stModbusTable1, 1);
 
    // Modbus RTU Slave с сетевым адресом 1 работает поверх порта и общей таблицы
    ModbusRtuSlave_Init(&stModbusRtuSlave1, &stComPort1, &stModbusTable1, 1);

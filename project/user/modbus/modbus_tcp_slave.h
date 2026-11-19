@@ -1,7 +1,9 @@
 /*
  * modbus_tcp_slave.h
  *
- * КАРКАС следующего этапа: сервер Modbus TCP на порту 502 поверх LwIP (netconn API).
+ * Сервер Modbus TCP на порту 502 поверх LwIP (netconn API).
+ * Пока обслуживается один клиент за раз (listen с нулевой очередью — так
+ * и задумано: у Modbus TCP обычно одно подключение от SCADA/Modbus Poll).
  *
  * Буфер 260 байт = 7 байт заголовка MBAP + максимум 253 байта PDU.
  * Данные берём из той же S_ModbusSlaveTable, что и RTU — таблица одна на всё.
@@ -34,6 +36,26 @@
    в Modbus TCP нет, а unit id в ответе мы возвращаем такой же, как в запросе. */
 #define MODBUS_TCP_UNIT_ID_ZERO 0x00
 
+/* Таймаут одного netconn_recv(): нужен обязательно (в lwipopts.h включён
+   LWIP_SO_RCVTIMEO). Без него полуоткрытый сокет — клиент выдернул кабель или
+   завис, FIN/RST не пришёл — вешает задачу навсегда, и новые подключения ПЛК
+   не примет до перезагрузки по питанию. */
+#define MODBUS_TCP_RECV_TIMEOUT_MS 5000
+
+/* Сколько тишины терпим до принудительного закрытия. 60 с, а не 5-10: медленная
+   SCADA/шлюз может опрашивать раз в 20-30 с, обрывать такое соединение нельзя.
+   Полуоткрытый сокет всё равно освобождается максимум через минуту. */
+#define MODBUS_TCP_IDLE_TIMEOUT_MS 60000
+
+/* Таймаут отправки (LWIP_SO_SNDTIMEO): если клиент перестал читать (окно 0,
+   кабель выдернут), netconn_write() тоже не должен висеть вечно. */
+#define MODBUS_TCP_SEND_TIMEOUT_MS 5000
+
+/* Пауза между попытками досылки остатка ответа. С заданным send_timeout LwIP
+   пишет неблокирующе: если TCP-окно клиента не вместило весь кадр, остаток
+   досылаем мелкими порциями, пока не истечёт MODBUS_TCP_SEND_TIMEOUT_MS. */
+#define MODBUS_TCP_SEND_RETRY_MS 10
+
 /* Состояние сервера Modbus TCP. */
 typedef struct {
     S_ModbusSlaveTable *table;      /* общая таблица данных (одна с RTU) */
@@ -49,12 +71,24 @@ typedef struct {
     uint8_t unit_id;                /* unit id, на который отвечаем */
     bool is_started;                /* сервер уже слушает порт */
     uint32_t total_requests;        /* сколько запросов обработано */
+
+    /* --- Диагностика для Live Watch -------------------------------------------
+       Если клиент не получает ответ, по этим счётчикам сразу видно, на каком
+       шаге застряли: accept не срабатывает (accept_count не растёт) или
+       соединение принимается и тут же рвётся (accept_count растёт,
+       last_recv_err != 0). Модуль отчёта в Modbus/SCADA не входит. */
+    uint32_t accept_count;          /* сколько соединений принято accept'ом */
+    uint32_t accepted_errors;       /* отказ accept (ERR_MEM от пулов и т.п.) */
+    uint32_t client_close_count;    /* сколько клиентских сокетов закрыто */
+    int32_t  last_accept_err;       /* err_t последнего неудачного accept */
+    int32_t  last_recv_err;         /* err_t, из-за которого закрыт клиент */
+    int32_t  last_write_err;        /* err_t последнего неудачного ответа (ERR_VAL = ошибка вызова write) */
 } S_ModbusTcpSlave;
 
 /* Привязать сервер к общей таблице. Вызывать после ModbusTable_Init(). */
 void ModbusTcpSlave_Init(S_ModbusTcpSlave *slave, S_ModbusSlaveTable *table, uint8_t unit_id);
 
-/* Задача сервера: pvParameters — указатель на S_ModbusTcpSlave. Каркас. */
+/* Задача сервера: pvParameters — указатель на S_ModbusTcpSlave. Не возвращается. */
 void ModbusTcpSlave_Task(void *pvParameters);
 
 #endif /* USER_MODBUS_MODBUS_TCP_SLAVE_H_ */

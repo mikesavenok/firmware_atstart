@@ -109,6 +109,71 @@
 
 /* add user code begin 1 */
 #define LWIP_TIMEVAL_PRIVATE            0
+/* TCP-соединению нужна память под буфер отправки: по умолчанию MEM_SIZE = 1600,
+   а один только TCP_SND_BUF (2 * TCP_MSS = 1072) съедает почти весь этот пул.
+   LWIP_NOASSERT выше отключает проверки, поэтому нехватка проявилась бы молча
+   (netconn_listen() вернул бы ERR_MEM и сервер Modbus TCP не поднялся бы).
+   8192 — с запасом на pcb и служебные блоки; RAM AT32F437 (384 КБ) это позволяет. */
+#define MEM_SIZE                        8192
+/* Таймауты netconn: без этих опций макросы netconn_set_recvtimeout()/sendtimeout()
+   вообще не определены, а полуоткрытый сокет (кабель выдернули — FIN/RST не придёт)
+   вешает задачу в netconn_recv() навсегда. */
+#define LWIP_SO_RCVTIMEO                1
+#define LWIP_SO_SNDTIMEO                1
+/* Запас пулов: TIME_WAIT держит tcp_pcb из MEMP_TCP_PCB (по умолчанию 5, а при
+   рестартах клиента их накапливается до десятка), netconn'ов нужно 2 (listen + клиент). */
+#define MEMP_NUM_TCP_PCB                10
+#define MEMP_NUM_NETCONN                6
+
+/*--- Очереди и пулы под netconn-сервер Modbus TCP ---------------------------
+   Те же параметры есть в GUI WorkBench (LwIP -> Options); здесь они заданы
+   через #undef, потому что WorkBench пишет свои значения выше и возвращает их
+   при регенерации, а user-блок 1 сохраняется. Правильные значения стоит
+   продублировать в .ATWP, чтобы конфиг не расходился. --------------------- */
+
+/* Очередь tcpip-потока (входящие пакеты + api-сообщения). 6 -> 16: при
+   переполнении tcpip_input() возвращает ERR_MEM, ethernetif.c делает
+   pbuf_free() и пакет молча теряется (потеря ACK/данных = «зависший» клиент). */
+#undef  TCPIP_MBOX_SIZE
+#define TCPIP_MBOX_SIZE                 16
+
+/* Очередь accept: SYN-ACK уже ушёл, а если acceptmbox полон, accept_function()
+   возвращает ERR_MEM и LwIP абортит новое соединение (клиент видит RST). */
+#undef  DEFAULT_ACCEPTMBOX_SIZE
+#define DEFAULT_ACCEPTMBOX_SIZE         8
+
+/* Очередь приёма TCP: 6 -> 8. Один элемент = один netbuf с принятым сегментом;
+   при pipelining запросов этого мало, а полная очередь = ERR_MEM у recv_tcp. */
+#undef  DEFAULT_TCP_RECVMBOX_SIZE
+#define DEFAULT_TCP_RECVMBOX_SIZE       8
+
+#undef  DEFAULT_UDP_RECVMBOX_SIZE
+#define DEFAULT_UDP_RECVMBOX_SIZE       4
+
+/* LWIP_RAW = 0, значение только для полноты набора. */
+#undef  DEFAULT_RAW_RECVMBOX_SIZE
+#define DEFAULT_RAW_RECVMBOX_SIZE       4
+
+/* Ключевой параметр: по умолчанию MEMP_NUM_NETBUF = 2! netconn_recv() для TCP
+   аллоцирует netbuf на каждый принятый сегмент (api_msg.c, recv_tcp ->
+   netbuf_new); при исчерпании пула recv_tcp возвращает ERR_MEM, данные не
+   подтверждаются, окно TCP закрывается — клиент ждёт ответа вечно. */
+#undef  MEMP_NUM_NETBUF
+#define MEMP_NUM_NETBUF                 8
+
+/* Сообщения «приложение -> стек» (по умолчанию 8) и «драйвер -> стек»
+   (по умолчанию 8): по 8 хватает, но INPKT поднимаем — это единственный путь
+   входящих кадров, потерь быть не должно. */
+#undef  MEMP_NUM_TCPIP_MSG_API
+#define MEMP_NUM_TCPIP_MSG_API          8
+#undef  MEMP_NUM_TCPIP_MSG_INPKT
+#define MEMP_NUM_TCPIP_MSG_INPKT        16
+
+/* Ядро LwIP должно быть выше прикладных задач (modbus_tcp/modbus_task = 3),
+   иначе при плотном обмене tcpip-поток голодает и пакеты дропаются.
+   Приём Ethernet (eth_rxpkt, PHY_PRIO = 5) остаётся выше ядра. */
+#undef  TCPIP_THREAD_PRIO
+#define TCPIP_THREAD_PRIO               4
 /* add user code end 1 */
 
 #ifdef __cplusplus

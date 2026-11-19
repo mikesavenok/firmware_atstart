@@ -126,7 +126,20 @@ void eth_rxpkt_thread(void *pvParameters);
 #endif
 
 /* add user code begin 2 */
-
+/* Диагностика приёма для Live Watch (глобальные символы видны без extern).
+   Нужна, чтобы за один прогон отделить три разные причины «данных нет»:
+     1) кадры физически не доходят до DMA     -> frames стоит, poll растёт;
+     2) кадры пришли, но DMA пометил их ошибкой -> bad_desc растёт;
+     3) кадры подняты, но стек их выбросил     -> frames растёт, input_err тоже,
+        либо LwIP отбросил уже внутри (ip4_input/tcp_input) — тогда оба счётчика
+        RX растут, а total_requests в modbus_tcp_slave.c стоит. */
+volatile uint32_t wk_eth_rx_diag_poll      = 0; /* вызовов low_level_input()      */
+volatile uint32_t wk_eth_rx_diag_frames    = 0; /* кадров вычитано из DMA         */
+volatile uint32_t wk_eth_rx_diag_bytes     = 0; /* байт в этих кадрах (без CRC)   */
+volatile uint32_t wk_eth_rx_diag_bad_desc  = 0; /* ES/CE/OE/IPV4HCE в RDES0       */
+volatile uint32_t wk_eth_rx_diag_input_err = 0; /* netif->input() != ERR_OK       */
+volatile uint32_t wk_eth_rx_diag_last_len  = 0; /* длина последнего кадра         */
+volatile uint32_t wk_eth_rx_diag_last_rdes = 0; /* RDES0 последнего кадра         */
 /* add user code end 2 */
 
 /**
@@ -326,7 +339,7 @@ static struct pbuf *
 low_level_input(struct netif *netif)
 {
 /* add user code begin low_level_input 0 */
-
+  wk_eth_rx_diag_poll++;
 /* add user code end low_level_input 0 */
 
   struct pbuf *p, *q;
@@ -403,7 +416,24 @@ low_level_input(struct netif *netif)
   }
 
 /* add user code begin low_level_input 1 */
+  if(p != NULL)
+  {
+    uint32_t rdes = rx_frame.rx_fs_desc->status;
 
+    wk_eth_rx_diag_frames++;
+    wk_eth_rx_diag_bytes += len;
+    wk_eth_rx_diag_last_len = len;
+    wk_eth_rx_diag_last_rdes = rdes;
+
+    /* ES уже включает CE/OE/IPV4HCE, но перечисляем явно: по RDES0 видно,
+       из-за какой именно ошибки кадр помечен (IPV4HCE = checksum IPv4-заголовка,
+       его MAC проверяет при ipv4_checksum_offload = TRUE). */
+    if((rdes & (EMAC_DMARXDESC_ES | EMAC_DMARXDESC_CE | EMAC_DMARXDESC_OE |
+                EMAC_DMARXDESC_IPV4HCE)) != 0)
+    {
+      wk_eth_rx_diag_bad_desc++;
+    }
+  }
 /* add user code end low_level_input 1 */
 
   return p;
@@ -734,6 +764,8 @@ void eth_rxpkt_thread(void *pvParameters)
         {
           if(netif->input(p, netif) != ERR_OK)
           {
+            /* ERR_MEM здесь = tcpip_mbox полон, кадр (и его ACK) молча потерян */
+            wk_eth_rx_diag_input_err++;
             pbuf_free(p);
           }
           
