@@ -28,6 +28,42 @@ static void com_port_apply_line_settings(S_ComPort *port)
 }
 
 // =========================================================================
+// Внутренняя функция: взведён ли хоть один флаг ошибки приёмника UART
+// =========================================================================
+static bool com_port_rx_error_pending(const S_ComPort *port)
+{
+    const uint32_t error_flags = USART_PERR_FLAG | USART_FERR_FLAG |
+                                 USART_NERR_FLAG | USART_ROERR_FLAG;
+    return ((port->usart->sts & error_flags) != 0u);
+}
+
+// =========================================================================
+// Внутренняя функция: сбросить флаги ошибок приёмника UART (PERR/FERR/NERR/ROERR).
+// Без этого UART перестаёт запрашивать DMA и приём «умирает» до перезагрузки:
+// плату перезагрузили в середине посылки — на входе обрывок кадра, UART ловит
+// сбой кадра (FERR) или переполнение (ROERR) и молчит.
+// =========================================================================
+static void com_port_clear_errors(S_ComPort *port)
+{
+    // По документации AT32 флаги PERR/FERR/NERR/ROERR снимаются одной
+    // последовательностью «чтение STS, затем чтение DT» — её и выполняет
+    // usart_flag_clear() из BSP (внутри UNUSED(sts); UNUSED(dt);).
+    // Заодно очищается и приёмный регистр с битым байтом.
+    usart_flag_clear(port->usart, USART_PERR_FLAG | USART_FERR_FLAG |
+                                  USART_NERR_FLAG | USART_ROERR_FLAG);
+}
+
+// =========================================================================
+// Внутренняя функция: заново запустить приём DMA с начала dma_rx_buf
+// =========================================================================
+static void com_port_rx_dma_restart(S_ComPort *port)
+{
+    dma_channel_enable(port->dma_rx, FALSE);
+    dma_data_number_set(port->dma_rx, COM_PORT_BUF_SIZE);
+    dma_channel_enable(port->dma_rx, TRUE);
+}
+
+// =========================================================================
 // 1. Инициализация порта RS-485
 // =========================================================================
 void ComPort_Init(S_ComPort *port, usart_type *usart,
@@ -42,6 +78,7 @@ void ComPort_Init(S_ComPort *port, usart_type *usart,
     port->rx_len = 0;
     port->rx_frame_busy = false; // готового неразобранного кадра нет
     port->rx_dropped = 0;        // счётчик потерянных кадров начинаем с нуля
+    port->rx_errors = 0;         // счётчик спасений приёма после ошибки UART
 
     // Настройки линии по умолчанию: 115200, 8 бит, 1 стоп-бит, без чётности
     port->baudrate = COM_PORT_DEFAULT_BAUDRATE;
@@ -62,6 +99,14 @@ void ComPort_Init(S_ComPort *port, usart_type *usart,
 
     // [Artery BSP] Выключаем канал DMA приема, настраиваем адреса и включаем обратно
     dma_channel_enable(port->dma_rx, FALSE);
+
+    // Снимаем «застрявшие» флаги ошибок приёмника (ROERR/FERR/NERR/PERR) и чистим
+    // приёмный регистр ДО включения DMA и прерывания IDLE. Если плату перезагрузили
+    // в середине посылки по RS-485, USART просыпается с ошибкой кадра (FERR) или
+    // переполнением (ROERR), и тогда DMA приёма больше не запрашивается — RTU
+    // «умирает» до следующей перезагрузки.
+    com_port_clear_errors(port);
+
     wk_dma_channel_config(port->dma_rx, uart_data_addr, rx_buffer_addr, COM_PORT_BUF_SIZE);
     dma_channel_enable(port->dma_rx, TRUE);
 
@@ -70,15 +115,33 @@ void ComPort_Init(S_ComPort *port, usart_type *usart,
     usart_dma_transmitter_enable(port->usart, TRUE);
     usart_interrupt_enable(port->usart, USART_IDLE_INT, TRUE);
 
+    // Включаем прерывание по ошибкам UART (USART_ERR_INT = ctrl3.errien): в
+    // WorkBench оно по умолчанию выключено, а без него ошибка приёма (помеха на
+    // шине, обрыв кабеля, рестарт в середине посылки) проходит мимо обработчика
+    // и навсегда останавливает приём в DMA-режиме.
+    usart_interrupt_enable(port->usart, USART_ERR_INT, TRUE);
+
     // Приводим железо к тем настройкам, которые записали в структуру
     com_port_apply_line_settings(port);
 }
 
 // =========================================================================
-// 2. Обработчик прерывания по тишине в линии (IDLE)
+// 2. Обработчик прерывания USART: ошибки приёмника и тишина в линии (IDLE)
 // =========================================================================
 void ComPort_IRQHandler(S_ComPort *port)
 {
+    // Ошибка приёмника (PERR/FERR/NERR/ROERR): кадр заведомо битый. Снимаем флаги
+    // и заново запускаем DMA приёма с начала буфера, а обрывок кадра в разбор не
+    // отдаём — Master не получит ответа и повторит запрос. Если ошибку не снять,
+    // UART перестаёт запрашивать DMA и приём не восстанавливается до перезагрузки.
+    if (com_port_rx_error_pending(port))
+    {
+        com_port_clear_errors(port);
+        com_port_rx_dma_restart(port);
+        port->rx_errors++;
+        return;
+    }
+
     // [Artery BSP] Проверяем, сработал ли именно флаг тишины IDLE
     if (usart_flag_get(port->usart, USART_IDLEF_FLAG) != RESET)
     {
@@ -127,8 +190,7 @@ void ComPort_IRQHandler(S_ComPort *port)
         }
 
         // [Artery BSP] Возвращаем счетчик на 256 и снова запускаем прием для следующего пакета
-        dma_data_number_set(port->dma_rx, COM_PORT_BUF_SIZE);
-        dma_channel_enable(port->dma_rx, TRUE);
+        com_port_rx_dma_restart(port);
     }
 }
 

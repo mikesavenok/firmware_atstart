@@ -32,7 +32,8 @@ RAM 120440 B (+492 B FLASH / +6392 B RAM к предыдущему этапу �
 OpenOCD, Cortex Live Watch 4 Гц, остановка на `main`). Через Live Watch удобно
 смотреть `stModbusTable1`, `stComPort1`, `stModbusRtuSlave1`, `stModbusTcpSlave1`,
 `stAnalogControl`, `stGpioData`, `wk_emac_diag_*`. Счётчики Modbus:
-`stComPort1.rx_dropped`, `stModbusRtuSlave1.total_requests` / `broadcast_requests` /
+`stComPort1.rx_dropped`, `stComPort1.rx_errors`, `stModbusRtuSlave1.total_requests` /
+`broadcast_requests` /
 `crc_errors`, `stModbusTcpSlave1.is_started` / `accept_count` /
 `client_close_count` / `clients[n].total_requests` / `clients[n].last_recv_err` /
 `clients[n].last_write_err`, `stModbusTable1.exception_count`. Если сработала защита стека, МК стоит в

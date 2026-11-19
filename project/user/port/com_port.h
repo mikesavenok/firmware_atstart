@@ -40,6 +40,8 @@ typedef struct {
     volatile uint16_t rx_len;              /* сколько байт в последнем кадре (rx_buf) */
     volatile bool rx_frame_busy;           /* true — кадр ещё не забран задачей */
     volatile uint32_t rx_dropped;          /* сколько кадров потеряно: rx_buf был занят */
+    volatile uint32_t rx_errors;           /* сколько раз приём спасали после ошибки UART
+                                              (ROERR/FERR/NERR/PERR) — см. com_port_clear_errors() */
     uint8_t tx_buf[COM_PORT_BUF_SIZE];     /* отсюда DMA отправляет ответ */
 
     SemaphoreHandle_t rx_sem;     /* семафор-«будильник» для задачи связи */
