@@ -10,7 +10,12 @@ cmake --preset Debug          # конфигурация (один раз)
 cmake --build build/Debug     # сборка
 ```
 
-Размеры (этап «каркасы KBus/Modbus + защита стека»): FLASH 78252 B, RAM 105712 B.
+Размеры (этап «Восстановление Ethernet после обрыва кабеля + idle-таймаут TCP
+10 с»): FLASH 91212 B, RAM 114048 B (+544 B FLASH / +48 B RAM к предыдущему
+этапу — `wk_eth_emac_restart()` и счётчики линка в `ethernetif.c`, проверка
+линка в `ethernetif_update_config()`; крупные изменения были раньше: +12 КБ
+FLASH — код LwIP netconn/TCP, +7.5 КБ RAM — `MEM_SIZE` 8192 и пулы LwIP в
+`lwipopts.h`).
 
 ## Прошивка (AT-Link, OpenOCD из AT32IDE)
 
@@ -26,13 +31,12 @@ cmake --build build/Debug     # сборка
 
 `.vscode/launch.json` → конфигурация **Debug AT32F437 (AT-Link)** (cortex-debug +
 OpenOCD, Cortex Live Watch 4 Гц, остановка на `main`). Через Live Watch удобно
-смотреть `stModbusTable1`, `stComPort1`, `stModbusRtuSlave1`, `stAnalogControl`,
-`stGpioData`, `wk_emac_diag_*`. По Modbus в первую очередь интересны счётчики:
-`stComPort1.rx_dropped`, `stComPort1.rx_len`,
-`stModbusRtuSlave1.total_requests`, `stModbusRtuSlave1.broadcast_requests`,
-`stModbusRtuSlave1.crc_errors`, `stModbusTable1.exception_count`. Если сработала
-защита стека, МК стоит в `vApplicationStackOverflowHook()`, виновная задача — в
-`xStackOverflowTask`.
+смотреть `stModbusTable1`, `stComPort1`, `stModbusRtuSlave1`, `stModbusTcpSlave1`,
+`stAnalogControl`, `stGpioData`, `wk_emac_diag_*`. Счётчики Modbus:
+`stComPort1.rx_dropped`, `stModbusRtuSlave1.total_requests` / `broadcast_requests` /
+`crc_errors`, `stModbusTcpSlave1.is_started` / `total_requests`,
+`stModbusTable1.exception_count`. Если сработала защита стека, МК стоит в
+`vApplicationStackOverflowHook()`, виновная задача — в `xStackOverflowTask`.
 
 ## Диагностика EMAC без отладчика
 
@@ -52,6 +56,10 @@ OpenOCD, Cortex Live Watch 4 Гц, остановка на `main`). Через L
 | `wk_emac_diag_phy_id1/id2` | ID PHY (0x0181 / 0xB8A0) |
 | `wk_emac_diag_bcr/bmsr/csr` | регистры 0x00 / 0x01 / 0x11, BMSR бит 2 = link up |
 | `wk_emac_diag_pll_hext` | 1 = PLL от HEXT (норма), 0 = от HICK (RC ±1 %, PHY может не захватить 25 МГц — проверить `pllrcs` в `.ATWP`) |
+| `wk_eth_link_up_count` | сколько раз `ethernetif_update_config()` поднимал линк (старт + каждый возврат кабеля) |
+| `wk_eth_link_down_count` | сколько раз фиксировался обрыв линка (на старте обычно 1 — PHY ещё не поднялся) |
+| `wk_eth_emac_restarts` | сколько раз выполнялся `wk_eth_emac_restart()`; должен совпадать с `link_up_count` |
+| `wk_eth_restart_last_err` | 0 = последний перезапуск без ошибок (зарезервировано под код ошибки) |
 
 ## Типовые проблемы
 
@@ -60,4 +68,5 @@ OpenOCD, Cortex Live Watch 4 Гц, остановка на `main`). Через L
 | `wk_emac_diag_status = -4` | нет 50 МГц REF_CLK: PA8 CLKOUT1 25 МГц, PE15 RESET#, PG15 power-down |
 | `phy_mask = 0` | PHY в сбросе/пониженном питании, неверные MDIO/MDC или RMII-пины (см. `../BOARD_ETH_NOTES.md`) |
 | пинг не идёт, линк есть | Wi-Fi ПК в 192.168.30.0/24 → `ping -S 192.168.30.244 ...` |
+| связи нет после возврата кабеля | смотреть `wk_eth_link_down_count` / `wk_eth_emac_restarts`: `down` растёт, а `restarts` нет — не сработал `ethernetif_update_config()`; растут оба, а ping молчит — проверить `emac_start()`/дескрипторы (`DMA_BMR` нельзя терять, поэтому `emac_dma_software_reset_set()` не используется) |
 | Modbus RTU молчит | COM-порт AT-Link занят, скорость 115200 8N1, slave id 1 |

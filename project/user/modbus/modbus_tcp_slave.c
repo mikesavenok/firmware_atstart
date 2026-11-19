@@ -7,6 +7,7 @@
  */
 
 #include "modbus/modbus_tcp_slave.h"
+#include "lwip/netif.h" // netif_default/netif_is_link_up — реакция на обрыв кабеля
 #include <string.h> // Для memcpy/memmove
 
 // =========================================================================
@@ -182,6 +183,16 @@ void ModbusTcpSlave_Task(void *pvParameters)
             err = netconn_recv(slave->client_conn, &buf);
             if (err == ERR_TIMEOUT)
             {
+                // Кабель выдернули / PHY потерял линк: FIN или RST не придёт,
+                // сокет останется полуоткрытым. Держать его до idle-таймаута
+                // незачем — освобождаем единственный клиентский слот сразу,
+                // чтобы после возврата кабеля SCADA подключилась заново.
+                if ((netif_default == NULL) || !netif_is_link_up(netif_default))
+                {
+                    slave->last_recv_err = (int32_t)ERR_CONN;
+                    break;
+                }
+
                 // Клиент молчит. Живой SCADA может опрашивать редко, поэтому
                 // терпим MODBUS_TCP_IDLE_TIMEOUT_MS, а потом освобождаем сокет
                 idle_ms += MODBUS_TCP_RECV_TIMEOUT_MS;

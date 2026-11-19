@@ -42,7 +42,14 @@
 #include "lwip/sio.h"
 
 /* add user code begin 0 */
+#include "FreeRTOS.h"
+#include "task.h"
 
+/* Полный перезапуск MAC/DMA после возврата кабеля (определено в ethernetif.c,
+   user-код). Одного emac_start() мало: нужно сбросить зависшие дескрипторы. */
+void wk_eth_emac_restart(void);
+extern volatile uint32_t wk_eth_link_up_count;
+extern volatile uint32_t wk_eth_link_down_count;
 /* add user code end 0 */
 
 /* Private define ------------------------------------------------------------*/
@@ -197,18 +204,32 @@ void ethernetif_update_config(struct netif *netif)
   if(netif_is_link_up(netif))
   {
 /* add user code begin ethernetif_update_config 0 */
+    /* Скорость/дуплекс MAC — по результату автосогласования DM9162 */
     wk_emac_speed_config(mac_control_para.auto_nego, mac_control_para.duplex_mode, mac_control_para.fast_ethernet_speed);
-    
-    wk_delay_ms(300);
-    /* enable mac and dma transmission and reception */
-    emac_start();
+
+    /* Пауза на завершение пересогласования PHY. Именно vTaskDelay, а не
+       wk_delay_ms: монитор линка (eth_link_thread, приоритет 6) не должен
+       отбирать ядро busy-wait'ом, иначе modbus_task и modbus_tcp (приоритет 3)
+       встанут на 300 мс именно в момент восстановления связи. */
+    vTaskDelay(pdMS_TO_TICKS(300));
+
+    /* Не просто emac_start(), а переустановка дескрипторов и снятие залипших
+       флагов DMA: после обрыва кабеля в кольце TX остаётся дескриптор с
+       OWN = 1, выставляются RBU/TBU/RPS/TPS, и без этого приём/передача не
+       возобновляются до перезагрузки платы (симптом: ping и порт 502 молчат
+       после возврата кабеля). */
+    wk_eth_emac_restart();
+    wk_eth_link_up_count++;
 /* add user code end ethernetif_update_config 0 */
   }
   else
   {
 /* add user code begin ethernetif_update_config 1 */
     /* disable mac and dma transmission and reception */
-    emac_stop(); 
+    emac_stop();
+    /* обрыв кабеля: в кольцах DMA останутся «зависшие» дескрипторы, при
+       следующем link up их раздаст заново wk_eth_emac_restart() */
+    wk_eth_link_down_count++;
 /* add user code end ethernetif_update_config 1 */
   }
 

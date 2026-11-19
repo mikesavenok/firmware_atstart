@@ -140,6 +140,77 @@ volatile uint32_t wk_eth_rx_diag_bad_desc  = 0; /* ES/CE/OE/IPV4HCE в RDES0    
 volatile uint32_t wk_eth_rx_diag_input_err = 0; /* netif->input() != ERR_OK       */
 volatile uint32_t wk_eth_rx_diag_last_len  = 0; /* длина последнего кадра         */
 volatile uint32_t wk_eth_rx_diag_last_rdes = 0; /* RDES0 последнего кадра         */
+
+/* --- Восстановление Ethernet после обрыва/возврата кабеля --------------------
+   Монитор линка в проекте уже есть: ethernetif_set_link() из задачи
+   eth_link_thread (wk_lwip.c, период 500 мс) читает BMSR через MDIO и вызывает
+   netif_set_link_up/netif_set_link_down, а ethernetif_update_config() при этом
+   делает emac_stop()/emac_start(). Одного emac_start() недостаточно: после
+   обрыва кабеля DMA останавливается на середине кольца — в TX-дескрипторе
+   остаётся OWN = 1 (кадр так и не ушёл в линию), выставляются флаги
+   RBU/TBU/RPS/TPS, а внутренние указатели DMA остаются на старом месте. При
+   link up нужно заново раздать дескрипторы и снять залипшие флаги.
+
+   ВАЖНО: программный сброс DMA (SWR) здесь применять нельзя — он обнуляет
+   DMA_BMR (PBL/burst length, priority ratio), настроенный в wk_emac_init()
+   через emac_dma_config(). Без повторного emac_dma_config() приём и передача
+   после такого «сброса» не работают вообще (проверено на железе: ping и порт
+   502 молчат, MAC при этом рапортует TE/RE = 1). */
+volatile uint32_t wk_eth_link_up_count    = 0; /* подъёмов линка             */
+volatile uint32_t wk_eth_link_down_count  = 0; /* обрывов линка              */
+volatile uint32_t wk_eth_emac_restarts    = 0; /* перезапусков EMAC по линку */
+volatile int32_t  wk_eth_restart_last_err = 0; /* 0 = ок (зарезервировано)   */
+
+void wk_eth_emac_restart(void);
+
+void wk_eth_emac_restart(void)
+{
+  uint32_t index;
+
+  /* 1. Остановить MAC и DMA: кадры, не ушедшие в линию из-за обрыва,
+        выбрасываются (emac_stop() очищает TX FIFO). */
+  emac_stop();
+
+  /* 2. Снять «залипшие» флаги DMA: RBU/TBU/RPS/TPS выставляются при обрыве
+        линка и сами не снимаются, а нормальный/аварийный summary — после них. */
+  emac_dma_flag_clear(EMAC_DMA_RI_FLAG  | EMAC_DMA_TI_FLAG  |
+                      EMAC_DMA_RBU_FLAG | EMAC_DMA_TBU_FLAG |
+                      EMAC_DMA_RPS_FLAG | EMAC_DMA_TPS_FLAG |
+                      EMAC_DMA_NIS_FLAG | EMAC_DMA_AIS_FLAG);
+
+  /* 3. Заново отдать DMA те же буферы и цепочки дескрипторов (как в
+        low_level_init): сбрасывает OWN/FS/LS и возвращает указатели драйвера
+        (dma_tx_desc_to_set / dma_rx_desc_to_get) и регистры TDLADDR/RDLADDR
+        на начало списка — DMA продолжит работу именно с него. */
+  emac_dma_descriptor_list_address_set(EMAC_DMA_TRANSMIT, DMATxDscrTab, &Tx_Buff[0][0], EMAC_TXBUFNB);
+  emac_dma_descriptor_list_address_set(EMAC_DMA_RECEIVE, DMARxDscrTab, &Rx_Buff[0][0], EMAC_RXBUFNB);
+
+  /* Разрешение прерывания «кадр принят» хранится в самом дескрипторе */
+  for(index = 0; index < EMAC_RXBUFNB; index++)
+  {
+    emac_dma_rx_desc_interrupt_config(&DMARxDscrTab[index], TRUE);
+  }
+
+#if CHECKSUM_BY_HARDWARE
+  /* Аппаратная контрольная сумма IPv4/TCP/UDP: флаг CIC в TX-дескрипторе
+     обнуляется вместе со статусом в emac_dma_descriptor_list_address_set */
+  for(index = 0; index < EMAC_TXBUFNB; index++)
+  {
+    DMATxDscrTab[index].status |= EMAC_DMATXDESC_CIC_TUI_FULL;
+  }
+#endif
+
+  /* 4. Разрешения прерываний DMA не сбрасывались (SWR не делаем), но пусть
+        будут выставлены явно — вызов идемпотентный */
+  emac_dma_interrupt_enable(EMAC_DMA_INTERRUPT_RX, TRUE);
+  emac_dma_interrupt_enable(EMAC_DMA_INTERRUPT_NORMAL_SUMMARY, TRUE);
+
+  /* 5. Запустить MAC и DMA (TX/RX) с начала списка дескрипторов */
+  emac_start();
+
+  wk_eth_restart_last_err = 0;
+  wk_eth_emac_restarts++;
+}
 /* add user code end 2 */
 
 /**
