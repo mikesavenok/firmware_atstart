@@ -29,6 +29,10 @@
 /* Modbus RTU: буферы кадра лежат в stComPort1 / stModbusRtuSlave1, крупных локальных
    массивов нет — 256 слов (1 КБ) хватает. */
 #define APP_MODBUS_RTU_STACK_WORDS  ( 256u )
+/* Сторож приёма RTU: раз в секунду задача просыпается сама (даже если кадров нет)
+   и проверяет порт. Если USART «залип» на флагах ошибок (Reset платы в середине
+   посылки), ComPort_ReArm() снимет их и перезапустит DMA — приём оживёт сам. */
+#define APP_MODBUS_RTU_WAIT_MS  ( 1000u )
 /* Modbus TCP: netconn и LwIP вызывают друг друга глубоко, 1 КБ (256 слов) им мало,
    поэтому 512 слов (2 КБ). Переполнение ловит configCHECK_FOR_STACK_OVERFLOW. */
 #define APP_MODBUS_TCP_STACK_WORDS  ( 512u )
@@ -119,17 +123,23 @@ void modbus_task_func(void *pvParameters)
 
     for (;;)
     {
-        // [FreeRTOS] Задача СПИТ и не тратит ресурсы CPU, пока прерывание IDLE не нажмет семафор
-        if (xSemaphoreTake(stComPort1.rx_sem, portMAX_DELAY) == pdTRUE)
+        // [FreeRTOS] Задача СПИТ и не тратит ресурсы CPU, пока прерывание IDLE не нажмет семафор.
+        // Раз в APP_MODBUS_RTU_WAIT_MS просыпаемся по таймауту — это сторож приёма:
+        // если USART «залип» (в STS висят ошибки UART, и IDLE уже не придёт),
+        // ComPort_ReArm() снимает флаги и перезапускает DMA. Счётчик — stComPort1.rx_rearms.
+        if (xSemaphoreTake(stComPort1.rx_sem, pdMS_TO_TICKS(APP_MODBUS_RTU_WAIT_MS)) != pdTRUE)
         {
-            // Проснулись! Разбираем принятый кадр и отправляем ответ через DMA
-            ModbusRtuSlave_ProcessRequest(&stModbusRtuSlave1,
-                                          stComPort1.rx_buf,
-                                          stComPort1.rx_len);
-
-            // Кадр разобран — сообщаем драйверу, что приёмный буфер снова свободен
-            ComPort_ReleaseFrame(&stComPort1);
+            ComPort_ReArm(&stComPort1);
+            continue;
         }
+
+        // Проснулись! Разбираем принятый кадр и отправляем ответ через DMA
+        ModbusRtuSlave_ProcessRequest(&stModbusRtuSlave1,
+                                      stComPort1.rx_buf,
+                                      stComPort1.rx_len);
+
+        // Кадр разобран — сообщаем драйверу, что приёмный буфер снова свободен
+        ComPort_ReleaseFrame(&stComPort1);
     }
 }
 
