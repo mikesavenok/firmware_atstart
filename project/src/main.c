@@ -39,7 +39,7 @@
 
 /* private includes ----------------------------------------------------------*/
 /* add user code begin private includes */
-#include "gpio/gpio_control.h"
+#include "discrete/discrete_control.h"
 #include "analog/analog_control.h"
 #include "port/com_port.h"
 #include "modbus/modbus_table.h"
@@ -64,7 +64,7 @@
 
 /* private variables ---------------------------------------------------------*/
 /* add user code begin private variables */
-S_GpioTest stGpioData; // структура дискретных каналов
+S_DiscreteControl stDiscreteControl; // структура дискретных каналов
 S_AnalogControl stAnalogControl; // структура аналогового канала
 S_ComPort stComPort1;           // физический порт RS-485 №1 (USART1 + DMA1, буферы и семафор)
 S_ModbusSlaveTable stModbusTable1;   // общая 4-сегментная таблица ПЛК (одна для RTU и TCP)
@@ -218,7 +218,7 @@ int main(void)
   wk_lwip_init();
 
   /* add user code begin 2 */
-  GPIO_Control_Init(&stGpioData);
+  Discrete_Control_Init(&stDiscreteControl);
   Analog_Control_Init(&stAnalogControl);
 
    // Связываем программный объект stComPort1 с железом (USART1 + DMA1 каналы 2 и 3)

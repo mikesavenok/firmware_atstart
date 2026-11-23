@@ -16,14 +16,14 @@
 | USART2 / USART3 (RS-485) | Настроены, на железе не проверялись |
 | Таблица Modbus | 4 сегмента: `coils` 0..1967, `discrete_inputs` 0..1999, `input_registers` 0..124, `holding_registers` 0..122; общая для RTU и TCP, мьютекс внутри |
 | Тест-значение | `stModbusTable1.holding_registers[0] = 1234` в `main.c` (Modbus Poll: 03, адрес 0) |
-| Привязка DI/ADC/DO к таблице | Пока нет: `gpio_control.c` в таблицу не пишет (следующий шаг после проверки RTU) |
-| User-код GPIO | `gpio_control.c`: DI → `di_state`, `GPIO_Control_ApplyOutputs()` → DO1..DO8 |
+| Привязка DI/ADC/DO к таблице | Пока нет: `discrete_control.c` в таблицу не пишет (следующий шаг после проверки RTU) |
+| User-код дискретных каналов | `discrete_control.c`: DI → `di_state`, `Discrete_Control_ApplyOutputs()` → DO1..DO8 |
 | Modbus TCP Server (порт 502) | `project/user/modbus/modbus_tcp_slave.c`, пул из трёх задач `modbus_tcp0..2` (512 слов, приоритет 3, константа `MODBUS_TCP_MAX_CLIENTS`): один listen-сокет, каждая задача спит в `netconn_accept()` и обслуживает своего клиента; разбор потока MBAP и ответ на той же `stModbusTable1`; проверено на железе (`00 01 00 00 00 06 01 03 00 00 00 0A` → 20 байт данных). Idle-таймаут клиента 10 с (`MODBUS_TCP_IDLE_TIMEOUT_MS`), при `ERR_TIMEOUT` и упавшем линке сокет освобождается сразу, чтобы SCADA переподключилась после возврата кабеля без ожидания таймаута. Проверено с Modbus Poll: при обрыве кабеля цикл опроса продолжается после восстановления линка, при пропадании питания платы клиент переподключается сам (TCP-сессия рвётся, `netconn_accept` принимает новую). Многоклиентность проверена на железе (PowerShell-тест, три `TcpClient`): 60 из 60 запросов FC03 при трёх одновременных подключениях, 4-й клиент ждёт в accept-очереди (backlog = `MODBUS_TCP_MAX_CLIENTS`) и получает ответ, как только освобождается слот. Диагностика в Live Watch: `accept_count` (растёт — accept работает), `accepted_errors` + `last_accept_err` (ERR_MEM = кончились пулы), `clients[n].total_requests` (растёт — кадры разбираются в слоте n), `client_close_count` + `clients[n].last_recv_err`/`last_write_err` (почему закрыт клиент) |
 | Каркасы Modbus RTU Master, KBus | Заготовки без экземпляров (код вырезается `--gc-sections`): `modbus_rtu_master`, `kbus/io_modules` (16 модулей, каналы `uint8`) |
 | Защита стека задач | `configCHECK_FOR_STACK_OVERFLOW = 2` + `vApplicationStackOverflowHook()`; виновная задача — в `xStackOverflowTask` |
 
 Следующий этап: привязать DI/ADC/DO к таблице под `ModbusTable_Lock`
-(`gpio_control.c` пока в таблицу не пишет), затем проверить на железе RTU после
+(`discrete_control.c` пока в таблицу не пишет), затем проверить на железе RTU после
 рефакторинга (USART1 115200 8N1, slave 1) — в том числе Reset платы во время
 опроса: приём должен восстановиться сам (растёт `stComPort1.rx_errors`,
 `rx_dropped` не копится бесконечно) — и RS-485 на USART2/USART3, после —

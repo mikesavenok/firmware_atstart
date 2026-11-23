@@ -11,7 +11,7 @@
 
 /* private includes ----------------------------------------------------------*/
 /* add user code begin private includes */
-#include "gpio/gpio_control.h"
+#include "discrete/discrete_control.h"
 #include "analog/analog_control.h"
 #include "port/com_port.h"
 #include "modbus/modbus_rtu_slave.h" // слой Modbus RTU Slave (адрес + CRC + таблица)
@@ -46,7 +46,7 @@
 
 /* private variables ---------------------------------------------------------*/
 /* add user code begin private variables */
-extern S_GpioTest stGpioData;
+extern S_DiscreteControl stDiscreteControl;
 extern S_AnalogControl stAnalogControl;
 extern S_ComPort stComPort1;         // физический порт RS-485 (USART1 + DMA), определён в main.c
 extern S_ModbusRtuSlave stModbusRtuSlave1; // Modbus RTU Slave, определён в main.c
@@ -220,9 +220,9 @@ void my_task01_func(void *pvParameters)
   while(1)
   {
   /* add user code begin my_task01_func 1 */
-    GPIO_Control_Process(&stGpioData);
+    Discrete_Control_Process(&stDiscreteControl);
     Analog_Control_Process(&stAnalogControl);
-    // TODO: когда физические входы/выходы МК будут доделаны — связать stGpioData / stAnalogControl
+    // TODO: когда физические входы/выходы МК будут доделаны — связать stDiscreteControl / stAnalogControl
     // с сегментами S_ModbusSlaveTable (под ModbusTable_Lock) здесь или в отдельной задаче.
     vTaskDelay(10);
   /* add user code end my_task01_func 1 */

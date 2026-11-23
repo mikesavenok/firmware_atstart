@@ -45,7 +45,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     project/user/analog/analog_control.c
-    project/user/gpio/gpio_control.c
+    project/user/discrete/discrete_control.c
     project/user/port/com_port.c
     project/user/modbus/modbus_table.c
     project/user/modbus/modbus_rtu_slave.c
@@ -58,7 +58,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     project/user
-    #project/user/gpio
+    #project/user/discrete
     # Add user defined include paths
 )
 

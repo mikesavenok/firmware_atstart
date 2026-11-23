@@ -1,13 +1,13 @@
 /*
- * gpio_control.c
+ * discrete_control.c
  *
  *  Created on: 2026 Jul 31
  *      Author: ozere
  */
 
-#include "gpio/gpio_control.h"
+#include "discrete/discrete_control.h"
 
-void GPIO_Control_Init(S_GpioTest *data) {
+void Discrete_Control_Init(S_DiscreteControl *data) {
 	data->btn_pressed = 0;
 	data->led_state = 0;
 	data->di_state = 0;
@@ -22,7 +22,7 @@ void GPIO_Control_Init(S_GpioTest *data) {
 	gpio_bits_reset(DO_PORT_G, DO_PINS_G);
 }
 
-void GPIO_Control_Process(S_GpioTest *data) {
+void Discrete_Control_Process(S_DiscreteControl *data) {
 	// На Artery кнопка выдает высокий уровень (SET) при нажатии
 	if (gpio_input_data_bit_read(GPIOA, GPIO_PINS_0) == SET) {
 		data->btn_pressed = 1;
@@ -47,7 +47,7 @@ void GPIO_Control_Process(S_GpioTest *data) {
    DO1 = PD12, DO2..DO8 = PG2..PG8.
    gpio_bits_write() умеет только «все пины в 0» или «все пины в 1», поэтому
    единичные и нулевые разряды пишем отдельно через gpio_bits_set/reset. */
-void GPIO_Control_ApplyOutputs(S_GpioTest *data) {
+void Discrete_Control_ApplyOutputs(S_DiscreteControl *data) {
 	uint16_t out_d;
 	uint16_t out_g;
 

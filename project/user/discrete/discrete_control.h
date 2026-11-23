@@ -1,12 +1,12 @@
 /*
- * gpio_control.h
+ * discrete_control.h
  *
  *  Created on: 2026 Jul 31
  *      Author: ozere
  */
 
-#ifndef USER_GPIO_CONTROL_H_
-#define USER_GPIO_CONTROL_H_
+#ifndef USER_DISCRETE_CONTROL_H_
+#define USER_DISCRETE_CONTROL_H_
 
 #include "at32f435_437_wk_config.h"
 
@@ -36,10 +36,10 @@ typedef struct {
 	uint8_t led_state;    // 1 - LED1 горит, 0 - погашен
 	uint8_t di_state;     // Состояние DI1..DI8 в битах 0..7
 	uint8_t do_state;     // Задание DO1..DO8 в битах 0..7
-} S_GpioTest;
+} S_DiscreteControl;
 
-void GPIO_Control_Init(S_GpioTest *data);
-void GPIO_Control_Process(S_GpioTest *data);
-void GPIO_Control_ApplyOutputs(S_GpioTest *data);
+void Discrete_Control_Init(S_DiscreteControl *data);
+void Discrete_Control_Process(S_DiscreteControl *data);
+void Discrete_Control_ApplyOutputs(S_DiscreteControl *data);
 
-#endif /* USER_GPIO_CONTROL_H_ */
+#endif /* USER_DISCRETE_CONTROL_H_ */
