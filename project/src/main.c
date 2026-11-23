@@ -43,6 +43,7 @@
 #include "analog/analog_control.h"
 #include "port/com_port.h"
 #include "modbus/modbus_table.h"
+#include "modbus/modbus_map.h"
 #include "modbus/modbus_rtu_slave.h"
 #include "modbus/modbus_tcp_slave.h"
 /* add user code end private includes */
@@ -68,6 +69,7 @@ S_DiscreteControl stDiscreteControl; // структура дискретных 
 S_AnalogControl stAnalogControl; // структура аналогового канала
 S_ComPort stComPort1;           // физический порт RS-485 №1 (USART1 + DMA1, буферы и семафор)
 S_ModbusSlaveTable stModbusTable1;   // общая 4-сегментная таблица ПЛК (одна для RTU и TCP)
+S_ModbusMap stModbusMap;             // карта переменных алгоритма: именованные поля поверх сегментов
 S_ModbusRtuSlave stModbusRtuSlave1;  // Modbus RTU Slave на порту №1
 S_ModbusTcpSlave stModbusTcpSlave1;  // Modbus TCP Slave на порту 502 (сокеты создаются в задаче)
 
@@ -227,14 +229,18 @@ int main(void)
    // Готовим общую таблицу: катушки, дискретные входы, входные и хранные регистры + мьютекс
    ModbusTable_Init(&stModbusTable1);
 
+   // Карта переменных алгоритма: те же сегменты, но доступ по именам полей
+   // (аналог fbModbusTCPSlave: ADR + SIZEOF). В регистре 8 кладётся тестовое
+   // число 1234 — по нему сразу видно в Modbus Poll, что связь есть.
+   ModbusMap_Init(&stModbusMap, &stModbusTable1);
+
    // Modbus TCP Slave (порт 502) на той же таблице; сокет создаётся уже в задаче
    ModbusTcpSlave_Init(&stModbusTcpSlave1, &stModbusTable1, 1);
 
    // Modbus RTU Slave с сетевым адресом 1 работает поверх порта и общей таблицы
    ModbusRtuSlave_Init(&stModbusRtuSlave1, &stComPort1, &stModbusTable1, 1);
 
-   // Тестовое число 1234 в 0-м регистре хранения, чтобы сразу увидеть его в Modbus Poll
-   stModbusTable1.holding_registers[0] = 1234;
+   // Карта регистров уже проинициализирована выше (ModbusMap_Init)
 
   /* add user code end 2 */
 

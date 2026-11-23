@@ -6,9 +6,14 @@
  * Таблица повторяет модель функциональных блоков CODESYS: у каждого типа данных
  * свой отдельный сегмент, и все сегменты начинаются с индекса 0.
  *
- * Размеры сегментов выбраны строго по лимитам ОДНОГО пакета Modbus
- * (PDU не может быть больше 253 байт), поэтому каждый сегмент можно
- * прочитать или записать целиком за один запрос.
+ * Битовые сегменты (coils, discrete_inputs) по размеру совпадают с лимитом
+ * ОДНОГО пакета Modbus (PDU не может быть больше 253 байт), поэтому каждый
+ * такой сегмент читается/пишется целиком за один запрос.
+ *
+ * Регистровые сегменты (input_registers, holding_registers) намеренно БОЛЬШЕ
+ * одного пакета: держим по 512 регистров под переменные алгоритма, а SCADA
+ * читает их блоками не более 125 регистров (MODBUS_MAX_READ_REGISTERS),
+ * начиная с адреса 0. Лимит 125 — это лимит запроса, а не лимит сегмента.
  */
 
 #ifndef USER_MODBUS_MODBUS_TABLE_H_
@@ -17,6 +22,7 @@
 #include "FreeRTOS.h"
 #include "semphr.h"
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /* Лимиты ПРОТОКОЛА на количество данных за одну операцию. Это ограничения
@@ -38,13 +44,15 @@
    0x02 может прочитать максимум 2000 бит = 250 байт данных -> индексы 0..1999. */
 #define MODBUS_DISCRETE_INPUTS_COUNT   2000
 
-/* Сегмент 3: входные регистры (чтение 0x04).
-   0x04 может прочитать максимум 125 регистров = 250 байт данных -> индексы 0..124. */
-#define MODBUS_INPUT_REGISTERS_COUNT   125
+/* Сегмент 3: входные регистры (чтение 0x04) — результаты алгоритма.
+   512 регистра: за один запрос 0x04 отдаёт максимум 125, поэтому SCADA
+   читает сегмент блоками. Индексы 0..511. */
+#define MODBUS_INPUT_REGISTERS_COUNT   512
 
-/* Сегмент 4: регистры хранения (чтение 0x03, запись 0x06 / 0x10).
-   0x10 может записать максимум 123 регистра = 246 байт данных -> индексы 0..122. */
-#define MODBUS_HOLDING_REGISTERS_COUNT 123
+/* Сегмент 4: регистры хранения (чтение 0x03, запись 0x06 / 0x10) — уставки
+   и команды алгоритма. 512 регистров, запись блоками не более 123 регистров
+   (MODBUS_MAX_WRITE_REGISTERS). Индексы 0..511. */
+#define MODBUS_HOLDING_REGISTERS_COUNT 512
 
 /* Максимальный размер PDU (тело пакета Modbus без адреса и CRC/MBAP). */
 #define MODBUS_PDU_MAX_SIZE 253
@@ -76,11 +84,13 @@ typedef struct {
     /* Сегмент 2: дискретные входы. Заполняется задачей опроса входов. */
     uint8_t discrete_inputs[MODBUS_DISCRETE_INPUTS_COUNT];
 
-    /* Сегмент 3: входные регистры (только чтение по протоколу). */
-    uint16_t input_registers[MODBUS_INPUT_REGISTERS_COUNT];
+    /* Сегмент 3: входные регистры (только чтение по протоколу).
+       _Alignas(4) — требование modbus_map.h: на этот массив накладывается
+       union с полями float, а они должны лежать на адресе, кратном 4. */
+    _Alignas(4) uint16_t input_registers[MODBUS_INPUT_REGISTERS_COUNT];
 
     /* Сегмент 4: регистры хранения (ПЛК хранит здесь уставки и результаты). */
-    uint16_t holding_registers[MODBUS_HOLDING_REGISTERS_COUNT];
+    _Alignas(4) uint16_t holding_registers[MODBUS_HOLDING_REGISTERS_COUNT];
 
     /* Мьютекс FreeRTOS: пока одна задача читает/пишет таблицу, вторая ждёт.
        Создаётся в ModbusTable_Init(), до запуска планировщика. */
@@ -90,6 +100,14 @@ typedef struct {
     uint32_t total_requests;   /* сколько PDU обработано */
     uint32_t exception_count;  /* сколько раз вернули ответ-исключение */
 } S_ModbusSlaveTable;
+
+/* Регистровые сегменты обязаны стоять на адресах, кратных 4: на них
+   накладывается карта с полями float (modbus_map.h). Проверка на этапе
+   компиляции, чтобы добавление поля в таблицу не сломало выравнивание. */
+_Static_assert(offsetof(S_ModbusSlaveTable, input_registers) % 4u == 0u,
+               "input_registers must be 4-byte aligned");
+_Static_assert(offsetof(S_ModbusSlaveTable, holding_registers) % 4u == 0u,
+               "holding_registers must be 4-byte aligned");
 
 /* Обнулить таблицу и создать мьютекс. Вызывать до vTaskStartScheduler(). */
 void ModbusTable_Init(S_ModbusSlaveTable *table);

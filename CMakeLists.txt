@@ -48,6 +48,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     project/user/discrete/discrete_control.c
     project/user/port/com_port.c
     project/user/modbus/modbus_table.c
+    project/user/modbus/modbus_map.c
     project/user/modbus/modbus_rtu_slave.c
     project/user/modbus/modbus_rtu_master.c
     project/user/modbus/modbus_tcp_slave.c
@@ -66,6 +67,11 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
 )
+
+# Карта регистров (modbus_map.h) смотрит на сегменты таблицы через union:
+# это классический type punning в embedded, но формально он требует
+# отключить strict aliasing, иначе -Os в Release может «оптимизировать» чтение
+target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE -fno-strict-aliasing)
 
 # Add linked libraries
 target_link_libraries(${CMAKE_PROJECT_NAME}

@@ -14,6 +14,7 @@
 #include "discrete/discrete_control.h"
 #include "analog/analog_control.h"
 #include "port/com_port.h"
+#include "modbus/modbus_map.h"       // карта переменных алгоритма для SCADA/панели
 #include "modbus/modbus_rtu_slave.h" // слой Modbus RTU Slave (адрес + CRC + таблица)
 #include "modbus/modbus_tcp_slave.h" // слой Modbus TCP Slave (netconn, порт 502)
 /* add user code end private includes */
@@ -49,6 +50,7 @@
 extern S_DiscreteControl stDiscreteControl;
 extern S_AnalogControl stAnalogControl;
 extern S_ComPort stComPort1;         // физический порт RS-485 (USART1 + DMA), определён в main.c
+extern S_ModbusMap stModbusMap;      // карта переменных алгоритма для SCADA, определена в main.c
 extern S_ModbusRtuSlave stModbusRtuSlave1; // Modbus RTU Slave, определён в main.c
 extern S_ModbusTcpSlave stModbusTcpSlave1; // Modbus TCP Slave, определён в main.c
 
@@ -222,8 +224,13 @@ void my_task01_func(void *pvParameters)
   /* add user code begin my_task01_func 1 */
     Discrete_Control_Process(&stDiscreteControl);
     Analog_Control_Process(&stAnalogControl);
-    // TODO: когда физические входы/выходы МК будут доделаны — связать stDiscreteControl / stAnalogControl
-    // с сегментами S_ModbusSlaveTable (под ModbusTable_Lock) здесь или в отдельной задаче.
+    // Карта регистров: забрать уставки и команды от SCADA, затем отдать
+    // результаты алгоритма обратно. Пока PLS_PRG1 не написан, между этими
+    // двумя вызовами стоит место для самого алгоритма: он читает stModbusMap.in_*
+    // и пишет stModbusMap.out_*
+    ModbusMap_Apply(&stModbusMap);
+    // TODO: здесь будет вызов алгоритма PLS_PRG1 (FB: in_* -> out_*)
+    ModbusMap_Publish(&stModbusMap);
     vTaskDelay(10);
   /* add user code end my_task01_func 1 */
   }
