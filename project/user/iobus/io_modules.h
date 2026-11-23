@@ -8,8 +8,8 @@
  * Так модуль можно добавить, убрать или заменить, не меняя код алгоритма.
  */
 
-#ifndef USER_KBUS_IO_MODULES_H_
-#define USER_KBUS_IO_MODULES_H_
+#ifndef USER_IOBUS_IO_MODULES_H_
+#define USER_IOBUS_IO_MODULES_H_
 
 #include "port/com_port.h"
 #include <stdbool.h>
@@ -73,4 +73,4 @@ uint8_t IoBus_Scan(S_IoBus *bus);
    Возвращает true, если ответили все модули из bus->modules[0..count-1]. */
 bool IoBus_Poll(S_IoBus *bus);
 
-#endif /* USER_KBUS_IO_MODULES_H_ */
+#endif /* USER_IOBUS_IO_MODULES_H_ */

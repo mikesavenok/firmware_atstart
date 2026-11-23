@@ -51,7 +51,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     project/user/modbus/modbus_rtu_slave.c
     project/user/modbus/modbus_rtu_master.c
     project/user/modbus/modbus_tcp_slave.c
-    project/user/kbus/io_modules.c
+    project/user/iobus/io_modules.c
     # Add user sources here
 )
 
