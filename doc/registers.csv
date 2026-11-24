@@ -1,0 +1,18 @@
+﻿Функция;Адрес;Переменная в карте;Переменная в программе;Тип;Описание
+FC01/05;0;start_request;in_start_request;BOOL;Пуск (уровень)
+FC01/05;1;stop_request;in_stop_request;BOOL;Стоп (уровень)
+FC01/05;2;reset_request;in_reset_request;BOOL;Сброс/квитирование
+FC02;0;running;out_running;BOOL;Работает
+FC02;1;fault;out_fault;BOOL;Авария
+FC02;2;ready;out_ready;BOOL;Готов к пуску
+FC03/06;0..1;setpoint;in_setpoint;REAL;Уставка (задание)
+FC03/06;2..3;kp;in_kp;REAL;Коэффициент П
+FC03/06;4..5;ki;in_ki;REAL;Коэффициент И
+FC03/06;6;mode;in_mode;INT16;Режим работы
+FC03/06;7;command;in_command;UINT16;Код команды
+FC03;511;-;-;UINT16;Тестовое число 1234
+FC04;0..1;actual;out_actual;REAL;Измеренное значение, В
+FC04;2..3;output;out_output;REAL;Выход алгоритма
+FC04;4;status;out_status;INT16;Состояние алгоритма
+FC04;5;alarm;out_alarm;UINT16;Маска аварий
+FC04;6;cycle_count;out_cycle_count;UINT16;Счётчик циклов ПЛК

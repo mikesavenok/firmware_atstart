@@ -84,29 +84,29 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 )
 
 # -----------------------------------------------------------------------------
-# doc/REGISTERS.md — автогенерация карты регистров из X-списков modbus_map.h.
-# Скрипт cmake/gen_registers.cmake (чистый CMake, без Python) печатает карту в
-# консоль и заменяет таблицы между маркерами в документе. Правило перезапускается,
-# когда изменился заголовок карты, размеры сегментов, исходник карты или скрипт.
+# doc/registers.csv — карта регистров Modbus из X-списков modbus_map.h.
+# Скрипт cmake/gen_registers.cmake (чистый CMake, без Python) пишет сухой CSV
+# (UTF-8 с BOM, разделитель «;» — открывается в Excel). Правило перезапускается,
+# когда изменился список переменных, размеры сегментов или сам скрипт.
 # -----------------------------------------------------------------------------
-set(REGISTERS_DOC ${CMAKE_CURRENT_SOURCE_DIR}/doc/REGISTERS.md)
+set(REGISTERS_CSV ${CMAKE_CURRENT_SOURCE_DIR}/doc/registers.csv)
 
 add_custom_command(
-    OUTPUT ${REGISTERS_DOC}
+    OUTPUT ${REGISTERS_CSV}
     COMMAND ${CMAKE_COMMAND}
         "-DMODBUS_MAP_H=${CMAKE_CURRENT_SOURCE_DIR}/project/user/modbus/modbus_map.h"
         "-DMODBUS_TABLE_H=${CMAKE_CURRENT_SOURCE_DIR}/project/user/modbus/modbus_table.h"
         "-DMODBUS_MAP_C=${CMAKE_CURRENT_SOURCE_DIR}/project/user/modbus/modbus_map.c"
-        "-DREGISTERS_MD=${REGISTERS_DOC}"
+        "-DREGISTERS_CSV=${REGISTERS_CSV}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gen_registers.cmake"
     DEPENDS
         cmake/gen_registers.cmake
         project/user/modbus/modbus_map.h
         project/user/modbus/modbus_table.h
         project/user/modbus/modbus_map.c
-    COMMENT "Карта регистров Modbus -> doc/REGISTERS.md"
+    COMMENT "Карта регистров -> doc/registers.csv"
     VERBATIM
 )
 
-add_custom_target(registers_doc ALL DEPENDS ${REGISTERS_DOC})
-add_dependencies(${CMAKE_PROJECT_NAME} registers_doc)
+add_custom_target(registers_csv ALL DEPENDS ${REGISTERS_CSV})
+add_dependencies(${CMAKE_PROJECT_NAME} registers_csv)
