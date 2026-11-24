@@ -70,9 +70,10 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
 )
 
-# Карта регистров (modbus_map.h) смотрит на сегменты таблицы через union:
-# это классический type punning в embedded, но формально он требует
-# отключить strict aliasing, иначе -Os в Release может «оптимизировать» чтение
+# Карта регистров (modbus_map.h) держит сегменты таблицы как «окно» на массивы
+# байт (ADR + SIZEOF по-кодесисовски) и копирует их через memcpy. Strict aliasing
+# здесь не нужен, но флаг оставлен без изменений: он страхует любые будущие
+# приведения указателей в модулях Modbus
 target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE -fno-strict-aliasing)
 
 # Add linked libraries
@@ -81,3 +82,31 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 
     # Add user defined libraries
 )
+
+# -----------------------------------------------------------------------------
+# doc/REGISTERS.md — автогенерация карты регистров из X-списков modbus_map.h.
+# Скрипт cmake/gen_registers.cmake (чистый CMake, без Python) печатает карту в
+# консоль и заменяет таблицы между маркерами в документе. Правило перезапускается,
+# когда изменился заголовок карты, размеры сегментов, исходник карты или скрипт.
+# -----------------------------------------------------------------------------
+set(REGISTERS_DOC ${CMAKE_CURRENT_SOURCE_DIR}/doc/REGISTERS.md)
+
+add_custom_command(
+    OUTPUT ${REGISTERS_DOC}
+    COMMAND ${CMAKE_COMMAND}
+        "-DMODBUS_MAP_H=${CMAKE_CURRENT_SOURCE_DIR}/project/user/modbus/modbus_map.h"
+        "-DMODBUS_TABLE_H=${CMAKE_CURRENT_SOURCE_DIR}/project/user/modbus/modbus_table.h"
+        "-DMODBUS_MAP_C=${CMAKE_CURRENT_SOURCE_DIR}/project/user/modbus/modbus_map.c"
+        "-DREGISTERS_MD=${REGISTERS_DOC}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gen_registers.cmake"
+    DEPENDS
+        cmake/gen_registers.cmake
+        project/user/modbus/modbus_map.h
+        project/user/modbus/modbus_table.h
+        project/user/modbus/modbus_map.c
+    COMMENT "Карта регистров Modbus -> doc/REGISTERS.md"
+    VERBATIM
+)
+
+add_custom_target(registers_doc ALL DEPENDS ${REGISTERS_DOC})
+add_dependencies(${CMAKE_PROJECT_NAME} registers_doc)
