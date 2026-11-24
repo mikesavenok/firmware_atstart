@@ -11,12 +11,12 @@
 
 /* private includes ----------------------------------------------------------*/
 /* add user code begin private includes */
-#include "discrete/discrete_control.h"
-#include "analog/analog_control.h"
 #include "port/com_port.h"
 #include "modbus/modbus_map.h"       // карта переменных алгоритма для SCADA/панели
 #include "modbus/modbus_rtu_slave.h" // слой Modbus RTU Slave (адрес + CRC + таблица)
 #include "modbus/modbus_tcp_slave.h" // слой Modbus TCP Slave (netconn, порт 502)
+#include "iobus/io_modules.h"        // образ процесса: slot[0] — бортовые IO, slot[1..15] — модули
+#include "algorithm/pls_prg.h"       // программа обработки PLS_PRG1
 /* add user code end private includes */
 
 /* private typedef -----------------------------------------------------------*/
@@ -47,12 +47,12 @@
 
 /* private variables ---------------------------------------------------------*/
 /* add user code begin private variables */
-extern S_DiscreteControl stDiscreteControl;
-extern S_AnalogControl stAnalogControl;
 extern S_ComPort stComPort1;         // физический порт RS-485 (USART1 + DMA), определён в main.c
 extern S_ModbusMap stModbusMap;      // карта переменных алгоритма для SCADA, определена в main.c
 extern S_ModbusRtuSlave stModbusRtuSlave1; // Modbus RTU Slave, определён в main.c
 extern S_ModbusTcpSlave stModbusTcpSlave1; // Modbus TCP Slave, определён в main.c
+extern S_IoBus stIoBus;              // образ процесса iobus, определён в main.c
+extern S_PlsPrg stPlsPrg;            // программа обработки PLS_PRG1, определена в main.c
 
 /* Имена задач слотов Modbus TCP: суффикс = индекс слота, чтобы в отладчике и в
    vApplicationStackOverflowHook сразу было видно, какая задача упала. */
@@ -222,16 +222,34 @@ void my_task01_func(void *pvParameters)
   while(1)
   {
   /* add user code begin my_task01_func 1 */
-    Discrete_Control_Process(&stDiscreteControl);
-    Analog_Control_Process(&stAnalogControl);
-    // Карта регистров: забрать уставки и команды от SCADA, затем отдать
-    // результаты алгоритма обратно. Пока PLS_PRG1 не написан, между этими
-    // двумя вызовами стоит место для самого алгоритма: он читает stModbusMap.in_*
-    // и пишет stModbusMap.out_*
+    // =====================================================================
+    // ЦИКЛ ПЛК (10 мс) — та же последовательность, что в любом ПЛК:
+    //
+    //     while (1) { ReadInputs(); PLC_PRG(); WriteOutputs(); }
+    //
+    // Modbus (ModbusMap_Apply/Publish) — это «драйвер SCADA», он стоит вокруг
+    // программы и в саму схему ПЛК не входит.
+    // =====================================================================
+
+    // ReadInputs(): образ входов
+    //   slot[0]     <- ножки платы (DI1..DI8, ADC1)
+    //   slot[1..15] <- модули расширения по RS-485 (обмен — каркас)
+    IoBus_UpdateInputs(&stIoBus);
+
+    // Драйвер SCADA, вход: регистры -> in_* (уставки, команды)
     ModbusMap_Apply(&stModbusMap);
-    // TODO: здесь будет вызов алгоритма PLS_PRG1 (FB: in_* -> out_*)
+
+    // PLC_PRG(): программа обработки PLS_PRG1
+    //   читает in_* и slot[0].in_*, пишет out_* и slot[0].out_do[]
+    PlsPrg_Step(&stPlsPrg);
+
+    // WriteOutputs(): образ выходов -> ножки платы (DO1..DO8, ЦАП PA4)
+    IoBus_WriteOutputs(&stIoBus);
+
+    // Драйвер SCADA, выход: out_* -> регистры (их читает SCADA)
     ModbusMap_Publish(&stModbusMap);
-    vTaskDelay(10);
+
+    vTaskDelay(10); // период цикла ПЛК
   /* add user code end my_task01_func 1 */
   }
 }

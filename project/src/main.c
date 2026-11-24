@@ -46,6 +46,8 @@
 #include "modbus/modbus_map.h"
 #include "modbus/modbus_rtu_slave.h"
 #include "modbus/modbus_tcp_slave.h"
+#include "iobus/io_board.h"
+#include "algorithm/pls_prg.h"
 /* add user code end private includes */
 
 /* private typedef -----------------------------------------------------------*/
@@ -72,6 +74,8 @@ S_ModbusSlaveTable stModbusTable1;   // общая 4-сегментная таб
 S_ModbusMap stModbusMap;             // карта переменных алгоритма: именованные поля поверх сегментов
 S_ModbusRtuSlave stModbusRtuSlave1;  // Modbus RTU Slave на порту №1
 S_ModbusTcpSlave stModbusTcpSlave1;  // Modbus TCP Slave на порту 502 (сокеты создаются в задаче)
+S_IoBus stIoBus;                     // образ процесса iobus: slot[0] — бортовые IO, slot[1..15] — модули
+S_PlsPrg stPlsPrg;                   // программа обработки PLS_PRG1 (VAR + ссылки на шину и карту)
 
 /* add user code end private variables */
 
@@ -239,6 +243,16 @@ int main(void)
 
    // Modbus RTU Slave с сетевым адресом 1 работает поверх порта и общей таблицы
    ModbusRtuSlave_Init(&stModbusRtuSlave1, &stComPort1, &stModbusTable1, 1);
+
+   // Образ процесса iobus: слот 0 — бортовые каналы платы (исполнение платы без
+   // бортовых IO задаётся четырьмя нулями), слоты 1..15 — модули расширения.
+   // Порт шины расширения ещё не создан (USART2), поэтому NULL: обмен — каркас.
+   IoBus_Init(&stIoBus, NULL);
+   IoBus_ConfigureBase(&stIoBus, IO_BOARD_DI_COUNT, IO_BOARD_DO_COUNT,
+                       IO_BOARD_AI_COUNT, IO_BOARD_AO_COUNT);
+
+   // Программа PLS_PRG1: связывает каналы слота 0 с переменными карты регистров
+   PlsPrg_Init(&stPlsPrg, &stIoBus, &stModbusMap);
 
    // Карта регистров уже проинициализирована выше (ModbusMap_Init)
 
