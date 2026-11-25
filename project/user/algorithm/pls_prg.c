@@ -89,11 +89,11 @@ static void pls_prg_write_do(S_PlsPrg *prg, uint8_t index, bool value)
    фронт: пока SCADA держит бит, повторного пуска не будет. */
 static void pls_prg_apply_commands(S_PlsPrg *prg)
 {
-    const bool start_edge = prg->map->in_start_request && !prg->prev_start_request;
-    const bool stop_edge = prg->map->in_stop_request && !prg->prev_stop_request;
+    const bool start_edge = prg->map->fc01_start_request && !prg->prev_start_request;
+    const bool stop_edge = prg->map->fc01_stop_request && !prg->prev_stop_request;
 
-    prg->prev_start_request = prg->map->in_start_request;
-    prg->prev_stop_request = prg->map->in_stop_request;
+    prg->prev_start_request = prg->map->fc01_start_request;
+    prg->prev_stop_request = prg->map->fc01_stop_request;
 
     if (stop_edge)
     {
@@ -131,13 +131,13 @@ static uint16_t pls_prg_alarm_mask(const S_PlsPrg *prg)
    квитирование, как у аварийного останова в ПЛК. */
 static void pls_prg_apply_fault(S_PlsPrg *prg)
 {
-    if ((prg->map->out_alarm & PLS_PRG_ALARM_DI) != 0u)
+    if ((prg->map->fc04_alarm & PLS_PRG_ALARM_DI) != 0u)
     {
         prg->state = PLS_PRG_STATE_FAULT;
         return;
     }
 
-    if (!prg->map->in_reset_request || prg->state != PLS_PRG_STATE_FAULT)
+    if (!prg->map->fc01_reset_request || prg->state != PLS_PRG_STATE_FAULT)
     {
         return;
     }
@@ -151,16 +151,16 @@ static void pls_prg_update_outputs(S_PlsPrg *prg)
     const bool running = (prg->state == PLS_PRG_STATE_RUN);
     const bool fault = (prg->state == PLS_PRG_STATE_FAULT);
 
-    prg->map->out_running = running;
-    prg->map->out_fault = fault;
-    prg->map->out_ready = !fault;
-    prg->map->out_status = (int16_t)prg->state;
-    prg->map->out_actual = pls_prg_read_ai_volts(prg, PLS_PRG_AI_PROCESS);
+    prg->map->fc02_running = running;
+    prg->map->fc02_fault = fault;
+    prg->map->fc02_ready = !fault;
+    prg->map->fc04_status = (int16_t)prg->state;
+    prg->map->fc04_actual = pls_prg_read_ai_volts(prg, PLS_PRG_AI_PROCESS);
 
     /* Регулятора пока нет: выход повторяет задание. По этому «passthrough»
        в SCADA сразу видно, что цепочка «уставка -> карта -> программа ->
        карта» жива, ещё до появления ПИ-регулятора. */
-    prg->map->out_output = prg->map->in_setpoint;
+    prg->map->fc04_output = prg->map->fc03_setpoint;
 
     /* Обратная связь на железо: «работает» и «авария» видны на DO1/DO2 */
     pls_prg_write_do(prg, PLS_PRG_DO_RUN, running);
@@ -190,11 +190,11 @@ void PlsPrg_Init(S_PlsPrg *prg, S_IoBus *io, S_ModbusMap *map)
     }
 
     /* Выходы на старте сняты: алгоритм выставит их на первом же шаге */
-    map->out_running = false;
-    map->out_fault = false;
-    map->out_ready = false;
-    map->out_status = (int16_t)PLS_PRG_STATE_IDLE;
-    map->out_alarm = 0u;
+    map->fc02_running = false;
+    map->fc02_fault = false;
+    map->fc02_ready = false;
+    map->fc04_status = (int16_t)PLS_PRG_STATE_IDLE;
+    map->fc04_alarm = 0u;
 }
 
 void PlsPrg_Step(S_PlsPrg *prg)
@@ -205,7 +205,7 @@ void PlsPrg_Step(S_PlsPrg *prg)
     }
 
     /* 1. Аварии, команды, квитирование */
-    prg->map->out_alarm = pls_prg_alarm_mask(prg);
+    prg->map->fc04_alarm = pls_prg_alarm_mask(prg);
     pls_prg_apply_commands(prg);
     pls_prg_apply_fault(prg);
 

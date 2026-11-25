@@ -7,7 +7,7 @@
 #
 # Источник — X-списки modbus_map.h. Адреса считаются так, как их раскладывает
 # компилятор: сначала весь блок REAL, сразу за ним блок 16-битных
-# (S_ModbusHoldingFields / S_ModbusInputFields = real_regs -> int_regs).
+# (S_ModbusHolding / S_ModbusInput = real_regs -> int_regs).
 #
 # Файл: UTF-8 с BOM, разделитель «;», CRLF — открывается в Excel двойным
 # щелчком, кириллица не ломается, в git диффится как текст.

@@ -8,8 +8,10 @@ FC02;2;ready;out_ready;BOOL;Готов к пуску
 FC03/06;0..1;setpoint;in_setpoint;REAL;Уставка (задание)
 FC03/06;2..3;kp;in_kp;REAL;Коэффициент П
 FC03/06;4..5;ki;in_ki;REAL;Коэффициент И
-FC03/06;6;mode;in_mode;INT16;Режим работы
-FC03/06;7;command;in_command;UINT16;Код команды
+FC03/06;6..7;ai_pa3;in_ai_pa3;REAL;Аналоговый вход платы PA3
+FC03/06;8..9;ao_pa4;in_ao_pa4;REAL;Аналоговый выход платы PA4
+FC03/06;10;mode;in_mode;INT16;Режим работы
+FC03/06;11;command;in_command;UINT16;Код команды
 FC03;511;-;-;UINT16;Тестовое число 1234
 FC04;0..1;actual;out_actual;REAL;Измеренное значение, В
 FC04;2..3;output;out_output;REAL;Выход алгоритма

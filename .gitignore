@@ -8,3 +8,6 @@ compile_commands.json
 # Временные бэкапы AT32 WorkBench
 *.bak
 **/backup/
+
+# образцы стиля комментариев (локально)
+project/user/modbus/modbus_map*.txt
