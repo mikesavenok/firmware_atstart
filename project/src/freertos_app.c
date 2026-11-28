@@ -16,8 +16,7 @@
 #include "modbus/modbus_rtu_slave.h" // слой Modbus RTU Slave (адрес + CRC + таблица)
 #include "modbus/modbus_tcp_slave.h" // слой Modbus TCP Slave (netconn, порт 502)
 #include "iobus/io_modules.h"        // образ процесса: slot[0] — бортовые IO, slot[1..15] — модули
-#include "plc/algorithm/pls_prg.h"       // программа обработки PLS_PRG1
-#include "plc/library/standard/timer.h" // МЭК библиотека
+#include "plc/algorithm/pls_prg.h" // программа обработки PLS_PRG1
 
 /* add user code end private includes */
 
@@ -55,13 +54,6 @@ extern S_ModbusRtuSlave stModbusRtuSlave1; // Modbus RTU Slave, определё
 extern S_ModbusTcpSlave stModbusTcpSlave1; // Modbus TCP Slave, определён в main.c
 extern S_IoBus stIoBus;              // образ процесса iobus, определён в main.c
 extern S_PlsPrg stPlsPrg;            // программа обработки PLS_PRG1, определена в main.c
-
-/* Codesys */
-uint32_t codesys_task_period_ms = 20u; // Период вызова задачи (можно менять на лету)
-uint32_t cycle_count = 0u; // Счётчик проходов задачи
-S_Ton stTestTon = { .PT = 2000u }; // TON 
-S_Tof stTestTof = { .PT = 3000u }; // TOF 
-S_Tp  stTestTp  = { .PT = 1000u }; // TP 
 
 /* Имена задач слотов Modbus TCP: суффикс = индекс слота, чтобы в отладчике и в
    vApplicationStackOverflowHook сразу было видно, какая задача упала. */
@@ -155,33 +147,6 @@ void modbus_task_func(void *pvParameters)
     }
 }
 
-void codesys_task_func(void *pvParameters)
-{
-  (void)pvParameters;
-
-    for (;;)
-    {
-      /* 1. Читаем вход и уставку из карты Modbus (пришли от SCADA / Modbus Poll) */
-      stTestTon.IN = stModbusMap.fc01_ton_in;
-      stTestTon.PT = stModbusMap.fc03_ton_pt;
-
-      /* 2. Цикл в теримнах Codesys */
-      fbTon(&stTestTon);
-      fbTof(&stTestTof);
-      fbTp(&stTestTp);
-
-      /* 3. Передаём выход и прошедшее время обратно в карту Modbus */
-      stModbusMap.fc02_ton_q  = stTestTon.Q;
-      stModbusMap.fc04_ton_et = (uint16_t)stTestTon.ET;
-
-      cycle_count++; // счетчик циклов мэк программы
-      if (cycle_count >= 100) cycle_count = 0; // сброс счетчика       
-
-      vTaskDelay(pdMS_TO_TICKS(codesys_task_period_ms));
-    }
-
-}
-
 /* add user code end 1 */
 
 /**
@@ -222,9 +187,6 @@ void wk_freertos_init(void)
     xTaskCreate(ModbusTcpSlave_Task, task_name, APP_MODBUS_TCP_STACK_WORDS,
                 &stModbusTcpSlave1.worker_params[i], 3, NULL);
   }
-
-  // Третья задача для алгоритма Codesys  
-  xTaskCreate(codesys_task_func, "codesys_task", 128, NULL, 1, NULL);
 
   /* add user code end freertos_init 0 */
 

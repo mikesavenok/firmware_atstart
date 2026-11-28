@@ -1,24 +1,18 @@
 ﻿Функция;Адрес;Переменная в карте;Тип;Описание
-FC01;0;start_request;BOOL;Пуск (уровень)
-FC01;1;stop_request;BOOL;Стоп (уровень)
-FC01;2;reset_request;BOOL;Сброс/квитирование
-FC01;3;ton_in;BOOL;Вход таймера TON
-FC02;0;running;BOOL;Работает
-FC02;1;fault;BOOL;Авария
-FC02;2;ready;BOOL;Готов к пуску
-FC02;3;ton_q;BOOL;Выход таймера TON
-FC03;0..1;setpoint;REAL;Уставка (задание)
-FC03;2..3;kp;REAL;Коэффициент П
-FC03;4..5;ki;REAL;Коэффициент И
-FC03;6..7;ai_pa3;REAL;Аналоговый вход платы PA3
-FC03;8..9;ao_pa4;REAL;Аналоговый выход платы PA4
-FC03;10;mode;INT16;Режим работы
-FC03;11;command;UINT16;Код команды
-FC03;12;ton_pt;UINT16;Уставка TON, мс
+FC01;0;ton_in;BOOL;Вход таймера TON
+FC01;1;tof_in;BOOL;Вход таймера TOF
+FC01;2;tp_in;BOOL;Вход таймера TP
+FC02;0;ton_q;BOOL;Выход таймера TON
+FC02;1;tof_q;BOOL;Выход таймера TOF
+FC02;2;tp_q;BOOL;Выход таймера TP
+FC03;0..1;ai_pa3;REAL;Аналоговый вход платы PA3
+FC03;2..3;ao_pa4;REAL;Аналоговый выход платы PA4
+FC03;4;ton_pt;UINT16;Уставка TON, мс
+FC03;5;tof_pt;UINT16;Уставка TOF, мс
+FC03;6;tp_pt;UINT16;Уставка TP, мс
 FC03;511;-;UINT16;Тестовое число 1234
-FC04;0..1;actual;REAL;Измеренное значение, В
-FC04;2..3;output;REAL;Выход алгоритма
-FC04;4;status;INT16;Состояние алгоритма
-FC04;5;alarm;UINT16;Маска аварий
-FC04;6;cycle_count;UINT16;Счётчик циклов ПЛК
-FC04;7;ton_et;UINT16;Прошедшее время TON, мс
+FC04;0..1;output;REAL;Выход алгоритма
+FC04;2;cycle_count;UINT16;Счётчик циклов ПЛК
+FC04;3;ton_et;UINT16;Прошедшее время TON, мс
+FC04;4;tof_et;UINT16;Прошедшее время TOF, мс
+FC04;5;tp_et;UINT16;Прошедшее время TP, мс

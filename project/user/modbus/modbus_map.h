@@ -17,41 +17,35 @@
 
 /* Holding Registers (FC03 / FC06 / FC10): уставки и команды от SCADA. */
 #define MODBUS_HOLDING_REAL_LIST(X) \
-    X(float, setpoint, "Уставка (задание)") \
-    X(float, kp, "Коэффициент П") \
-    X(float, ki, "Коэффициент И") \
     X(float, ai_pa3, "Аналоговый вход платы PA3") \
     X(float, ao_pa4, "Аналоговый выход платы PA4")
 
 #define MODBUS_HOLDING_INT_LIST(X) \
-    X(int16_t,  mode, "Режим работы") \
-    X(uint16_t, command, "Код команды") \
-    X(uint16_t, ton_pt, "Уставка TON, мс")
+    X(uint16_t, ton_pt, "Уставка TON, мс") \
+    X(uint16_t, tof_pt, "Уставка TOF, мс") \
+    X(uint16_t, tp_pt, "Уставка TP, мс")
 
 /* Coils (FC01 / FC05 / FC0F): битовые команды от SCADA. */
 #define MODBUS_COIL_LIST(X) \
-    X(uint8_t, start_request, "Пуск (уровень)")  \
-    X(uint8_t, stop_request, "Стоп (уровень)")  \
-    X(uint8_t, reset_request, "Сброс/квитирование") \
-    X(uint8_t, ton_in, "Вход таймера TON")
+    X(uint8_t, ton_in, "Вход таймера TON") \
+    X(uint8_t, tof_in, "Вход таймера TOF") \
+    X(uint8_t, tp_in, "Вход таймера TP")
 
 /* Input Registers (FC04): результаты алгоритма (только чтение). */
 #define MODBUS_INPUT_REAL_LIST(X) \
-    X(float, actual, "Измеренное значение, В") \
     X(float, output, "Выход алгоритма")
 
 #define MODBUS_INPUT_INT_LIST(X) \
-    X(int16_t, status, "Состояние алгоритма")  \
-    X(uint16_t, alarm, "Маска аварий") \
     X(uint16_t, cycle_count, "Счётчик циклов ПЛК") \
-    X(uint16_t, ton_et, "Прошедшее время TON, мс")
+    X(uint16_t, ton_et, "Прошедшее время TON, мс") \
+    X(uint16_t, tof_et, "Прошедшее время TOF, мс") \
+    X(uint16_t, tp_et, "Прошедшее время TP, мс")
 
 /* Discrete Inputs (FC02): битовые статусы алгоритма (только чтение). */
 #define MODBUS_CONTACT_LIST(X) \
-    X(uint8_t, running, "Работает") \
-    X(uint8_t, fault, "Авария") \
-    X(uint8_t, ready, "Готов к пуску") \
-    X(uint8_t, ton_q, "Выход таймера TON")
+    X(uint8_t, ton_q, "Выход таймера TON") \
+    X(uint8_t, tof_q, "Выход таймера TOF") \
+    X(uint8_t, tp_q, "Выход таймера TP")
 
 // =========================================================================
 // Структуры сегментов: сначала блок REAL (float), затем 16-битные поля

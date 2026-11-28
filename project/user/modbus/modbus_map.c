@@ -64,7 +64,7 @@ void ModbusMap_Apply(S_ModbusMap *map)
 
     ModbusTable_Unlock(map->table);
 
-    // Уставки и команды: holding_registers с адреса 0 -> in_*
+    // Уставки: holding_registers с адреса 0 -> fc03_*
 #define MODBUS_APPLY_REAL(type, name, desc) map->fc03_##name = holding.real_regs.name;
     MODBUS_HOLDING_REAL_LIST(MODBUS_APPLY_REAL)
 #undef MODBUS_APPLY_REAL
@@ -72,18 +72,10 @@ void ModbusMap_Apply(S_ModbusMap *map)
     MODBUS_HOLDING_INT_LIST(MODBUS_APPLY_INT)
 #undef MODBUS_APPLY_INT
 
-    // Битовые команды: coils с адреса 0. Уровни, а не импульсы: сбрасывает
-    // их сама SCADA (или алгоритм — когда отработает команду)
+    // Команды: coils с адреса 0 -> fc01_*
 #define MODBUS_APPLY_BIT(type, name, desc) map->fc01_##name = (coils.name != 0u);
     MODBUS_COIL_LIST(MODBUS_APPLY_BIT)
 #undef MODBUS_APPLY_BIT
-
-    // Сброс счётчика циклов по команде от SCADA — так видно, что запись
-    // действительно доходит (и что мьютекс не заперт)
-    if (map->fc01_reset_request)
-    {
-        map->cycle_count = 0u;
-    }
 
     map->apply_count++;
 }
@@ -93,8 +85,8 @@ void ModbusMap_Apply(S_ModbusMap *map)
 // =========================================================================
 void ModbusMap_Publish(S_ModbusMap *map)
 {
-    /* input инициализируем нулём: у структуры 2 байта выравнивающего паддинга
-       (14 -> 16), иначе в запасной регистр 7 уедет мусор со стека */
+    /* input инициализируем нулём: в хвосте блока остаётся выравнивающий
+       паддинг, иначе в запасной регистр уедет мусор со стека */
     S_ModbusInput input = {0};
     S_ModbusContact contacts;
 
@@ -108,7 +100,7 @@ void ModbusMap_Publish(S_ModbusMap *map)
     map->cycle_count++;
     map->fc04_cycle_count = (uint16_t)(map->cycle_count & 0xFFFFu);
 
-    // Результаты алгоритма: out_* -> input_registers (FC04) с адреса 0
+    // Результаты алгоритма: fc04_* -> input_registers (FC04) с адреса 0
 #define MODBUS_PUBLISH_REAL(type, name, desc) input.real_regs.name = map->fc04_##name;
     MODBUS_INPUT_REAL_LIST(MODBUS_PUBLISH_REAL)
 #undef MODBUS_PUBLISH_REAL
@@ -116,7 +108,7 @@ void ModbusMap_Publish(S_ModbusMap *map)
     MODBUS_INPUT_INT_LIST(MODBUS_PUBLISH_INT)
 #undef MODBUS_PUBLISH_INT
 
-    // Битовые статусы алгоритма: out_* -> discrete_inputs (FC02) с адреса 0
+    // Битовые статусы алгоритма: fc02_* -> discrete_inputs (FC02) с адреса 0
 #define MODBUS_PUBLISH_BIT(type, name, desc) contacts.name = map->fc02_##name ? 1u : 0u;
     MODBUS_CONTACT_LIST(MODBUS_PUBLISH_BIT)
 #undef MODBUS_PUBLISH_BIT
