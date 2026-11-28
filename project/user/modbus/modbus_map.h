@@ -18,36 +18,40 @@
 /* Holding Registers (FC03 / FC06 / FC10): уставки и команды от SCADA. */
 #define MODBUS_HOLDING_REAL_LIST(X) \
     X(float, setpoint, "Уставка (задание)") \
-    X(float, kp,       "Коэффициент П") \
-    X(float, ki,       "Коэффициент И") \
-    X(float, ai_pa3,   "Аналоговый вход платы PA3") \
-    X(float, ao_pa4,   "Аналоговый выход платы PA4")
+    X(float, kp, "Коэффициент П") \
+    X(float, ki, "Коэффициент И") \
+    X(float, ai_pa3, "Аналоговый вход платы PA3") \
+    X(float, ao_pa4, "Аналоговый выход платы PA4")
 
-#define MODBUS_HOLDING_INT_LIST(X)           \
-    X(int16_t,  mode,    "Режим работы")     \
-    X(uint16_t, command, "Код команды")
+#define MODBUS_HOLDING_INT_LIST(X) \
+    X(int16_t,  mode, "Режим работы") \
+    X(uint16_t, command, "Код команды") \
+    X(uint16_t, ton_pt, "Уставка TON, мс")
 
 /* Coils (FC01 / FC05 / FC0F): битовые команды от SCADA. */
-#define MODBUS_COIL_LIST(X)                      \
+#define MODBUS_COIL_LIST(X) \
     X(uint8_t, start_request, "Пуск (уровень)")  \
-    X(uint8_t, stop_request,  "Стоп (уровень)")  \
-    X(uint8_t, reset_request, "Сброс/квитирование")
+    X(uint8_t, stop_request, "Стоп (уровень)")  \
+    X(uint8_t, reset_request, "Сброс/квитирование") \
+    X(uint8_t, ton_in, "Вход таймера TON")
 
 /* Input Registers (FC04): результаты алгоритма (только чтение). */
-#define MODBUS_INPUT_REAL_LIST(X)                \
-    X(float, actual, "Измеренное значение, В")   \
+#define MODBUS_INPUT_REAL_LIST(X) \
+    X(float, actual, "Измеренное значение, В") \
     X(float, output, "Выход алгоритма")
 
-#define MODBUS_INPUT_INT_LIST(X)                     \
-    X(int16_t,  status,      "Состояние алгоритма")  \
-    X(uint16_t, alarm,       "Маска аварий")         \
-    X(uint16_t, cycle_count, "Счётчик циклов ПЛК")
+#define MODBUS_INPUT_INT_LIST(X) \
+    X(int16_t, status, "Состояние алгоритма")  \
+    X(uint16_t, alarm, "Маска аварий") \
+    X(uint16_t, cycle_count, "Счётчик циклов ПЛК") \
+    X(uint16_t, ton_et, "Прошедшее время TON, мс")
 
 /* Discrete Inputs (FC02): битовые статусы алгоритма (только чтение). */
-#define MODBUS_CONTACT_LIST(X)                   \
-    X(uint8_t, running, "Работает")              \
-    X(uint8_t, fault,   "Авария")                \
-    X(uint8_t, ready,   "Готов к пуску")
+#define MODBUS_CONTACT_LIST(X) \
+    X(uint8_t, running, "Работает") \
+    X(uint8_t, fault, "Авария") \
+    X(uint8_t, ready, "Готов к пуску") \
+    X(uint8_t, ton_q, "Выход таймера TON")
 
 // =========================================================================
 // Структуры сегментов: сначала блок REAL (float), затем 16-битные поля

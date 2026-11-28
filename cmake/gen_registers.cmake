@@ -16,7 +16,7 @@
 # =============================================================================
 cmake_minimum_required(VERSION 3.22)
 
-set(CSV_HEADER "Функция;Адрес;Переменная в карте;Переменная в программе;Тип;Описание")
+set(CSV_HEADER "Функция;Адрес;Переменная в карте;Тип;Описание")
 
 # UTF-8 BOM: без него Excel открывает файл в системной кодировке
 string(ASCII 239 187 191 BOM)
@@ -49,7 +49,7 @@ function(gen_lines path out_var)
     if(EXISTS "${path}")
         file(READ "${path}" text)
         string(REPLACE "\r" "" text "${text}")
-        string(REPLACE "\\\n" " " text "${text}")
+        string(REGEX REPLACE "\\\\[ \t]*\n" " " text "${text}")
     endif()
     string(REPLACE "\n" ";" text "${text}")
     set(${out_var} "${text}" PARENT_SCOPE)
@@ -158,7 +158,7 @@ endfunction()
 
 
 # Регистровый сегмент: REAL-блок, за ним INT-блок (адрес = байтовое смещение / 2).
-function(gen_reg_rows real_list int_list func prefix out_var)
+function(gen_reg_rows real_list int_list func out_var)
     set(rows "")
 
     # REAL-блок: каждая переменная — 4 байта, адрес = смещение / 2
@@ -171,7 +171,7 @@ function(gen_reg_rows real_list int_list func prefix out_var)
         list(GET info 2 type_md)
         math(EXPR addr "${byte_offset} / 2")
         gen_address(${addr} ${regs} addr_text)
-        string(APPEND rows "${func};${addr_text};${c_name};${prefix}${c_name};${type_md};${c_desc}\n")
+        string(APPEND rows "${func};${addr_text};${c_name};${type_md};${c_desc}\n")
         math(EXPR byte_offset "${byte_offset} + ${bytes}")
     endforeach()
 
@@ -190,7 +190,7 @@ function(gen_reg_rows real_list int_list func prefix out_var)
         list(GET info 1 regs)
         list(GET info 2 type_md)
         gen_address(${addr} ${regs} addr_text)
-        string(APPEND rows "${func};${addr_text};${c_name};${prefix}${c_name};${type_md};${c_desc}\n")
+        string(APPEND rows "${func};${addr_text};${c_name};${type_md};${c_desc}\n")
         math(EXPR addr "${addr} + ${bytes} / 2")
     endforeach()
 
@@ -198,7 +198,7 @@ function(gen_reg_rows real_list int_list func prefix out_var)
 endfunction()
 
 # Битовый сегмент: адрес = номер бита, 1 бит на переменную (только uint8_t).
-function(gen_bit_rows list_name func prefix out_var)
+function(gen_bit_rows list_name func out_var)
     set(rows "")
     set(addr 0)
     gen_parse(${list_name} types names descs)
@@ -206,7 +206,7 @@ function(gen_bit_rows list_name func prefix out_var)
         if(NOT c_type STREQUAL "uint8_t")
             message(FATAL_ERROR "gen_registers: в списке ${list_name} тип '${c_type}' (для бита нужен uint8_t)")
         endif()
-        string(APPEND rows "${func};${addr};${c_name};${prefix}${c_name};BOOL;${c_desc}\n")
+        string(APPEND rows "${func};${addr};${c_name};BOOL;${c_desc}\n")
         math(EXPR addr "${addr} + 1")
     endforeach()
     set(${out_var} "${rows}" PARENT_SCOPE)
@@ -223,15 +223,35 @@ if(holding_max EQUAL 0)
     message(FATAL_ERROR "gen_registers: не прочитан MODBUS_HOLDING_REGISTERS_COUNT из modbus_table.h")
 endif()
 
-gen_bit_rows(MODBUS_COIL_LIST    "FC01/05" "in_"  coil_rows)
-gen_bit_rows(MODBUS_CONTACT_LIST "FC02"    "out_" contact_rows)
-gen_reg_rows(MODBUS_HOLDING_REAL_LIST MODBUS_HOLDING_INT_LIST "FC03/06" "in_"  holding_rows)
-gen_reg_rows(MODBUS_INPUT_REAL_LIST   MODBUS_INPUT_INT_LIST   "FC04"    "out_" input_rows)
+gen_bit_rows(MODBUS_COIL_LIST    "FC01" coil_rows)
+gen_bit_rows(MODBUS_CONTACT_LIST "FC02" contact_rows)
+gen_reg_rows(MODBUS_HOLDING_REAL_LIST MODBUS_HOLDING_INT_LIST "FC03" holding_rows)
+gen_reg_rows(MODBUS_INPUT_REAL_LIST   MODBUS_INPUT_INT_LIST   "FC04" input_rows)
+
+# Контроль: ни одна строка X(...) файла не должна остаться вне списков
+set(parsed_total 0)
+foreach(list_name MODBUS_COIL_LIST MODBUS_CONTACT_LIST MODBUS_HOLDING_REAL_LIST
+                  MODBUS_HOLDING_INT_LIST MODBUS_INPUT_REAL_LIST MODBUS_INPUT_INT_LIST)
+    gen_parse(${list_name} ctrl_types ctrl_names ctrl_descs)
+    list(LENGTH ctrl_types ctrl_count)
+    math(EXPR parsed_total "${parsed_total} + ${ctrl_count}")
+endforeach()
+
+set(file_total 0)
+foreach(line IN LISTS MODBUS_MAP_LINES)
+    string(REGEX MATCHALL "${ENTRY_PATTERN}" found "${line}")
+    list(LENGTH found found_count)
+    math(EXPR file_total "${file_total} + ${found_count}")
+endforeach()
+
+if(NOT file_total EQUAL parsed_total)
+    message(FATAL_ERROR "gen_registers: разобрано ${parsed_total} строк X(), а в файле ${file_total} — проверьте «;» в описании и «\\» в конце строки")
+endif()
 
 # Служебное тестовое число — последний регистр holding (пишет ModbusMap_Init)
 if(test_value GREATER 0)
     math(EXPR test_addr "${holding_max} - 1")
-    string(APPEND holding_rows "FC03;${test_addr};-;-;UINT16;Тестовое число ${test_value}\n")
+    string(APPEND holding_rows "FC03;${test_addr};-;UINT16;Тестовое число ${test_value}\n")
 endif()
 
 set(csv "${CSV_HEADER}\n")

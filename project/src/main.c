@@ -47,7 +47,7 @@
 #include "modbus/modbus_rtu_slave.h"
 #include "modbus/modbus_tcp_slave.h"
 #include "iobus/io_board.h"
-#include "algorithm/pls_prg.h"
+#include "plc/algorithm/pls_prg.h"
 /* add user code end private includes */
 
 /* private typedef -----------------------------------------------------------*/
