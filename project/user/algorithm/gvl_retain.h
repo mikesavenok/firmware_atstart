@@ -1,6 +1,7 @@
 #ifndef USER_ALGORITHM_GVL_RETAIN_H_
+#define USER_ALGORITHM_GVL_RETAIN_H_
 
-#include "plc/algorithm/struct.h"
+#include "algorithm/struct.h"
 #include <stdbool.h>
 #include <stdint.h>
 

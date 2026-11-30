@@ -1,4 +1,4 @@
-#include "plc/library/standard/timer.h"
+#include "algorithm/library/standard/timer.h"
 #include "task.h"
 
 /* Таймер задержки включения (аналог TON из CODESYS)*/

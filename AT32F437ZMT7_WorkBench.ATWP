@@ -144,10 +144,10 @@
         </Parameters>
         <Tasks>
             <ParametersGroup>
-                <ParametersSub name="TaskName" value="my_task01"/>
-                <ParametersSub name="TaskPriority" value="0"/>
-                <ParametersSub name="TaskStackSize" value="256"/>
-                <ParametersSub name="TaskEntryFunction" value="my_task01_func"/>
+                <ParametersSub name="TaskName" value="iobus_task"/>
+                <ParametersSub name="TaskPriority" value="1"/>
+                <ParametersSub name="TaskStackSize" value="512"/>
+                <ParametersSub name="TaskEntryFunction" value="iobus_task_func"/>
                 <ParametersSub name="TaskCodeGenerationOption" value="Default"/>
                 <ParametersSub name="TaskParameters" value="NULL"/>
                 <ParametersSub name="TaskAllocation" value="Dynamic"/>

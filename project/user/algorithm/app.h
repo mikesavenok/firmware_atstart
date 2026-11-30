@@ -1,0 +1,38 @@
+#ifndef USER_ALGORITHM_APP_H_
+#define USER_ALGORITHM_APP_H_
+
+#include "iobus/io_bus.h"
+#include "modbus/modbus_map.h"
+#include "algorithm/gvl_retain.h"
+#include "algorithm/program/prg_plc.h"
+#include "algorithm/program/prg_ventilation.h"
+#include "algorithm/program/prg_modbus.h"
+#include <stdbool.h>
+#include <stdint.h>
+
+/* Единое пространство приложения ПЛК (аналог GVL + программы в CODESYS) */
+typedef struct S_App {
+    /* Связь с внешними слоями прошивки */
+    S_IoBus     *io;
+    S_ModbusMap *map;
+
+    /* Глобальные переменные (аналог GVL в CODESYS) */
+    bool xRemoteStartDamperSupply;
+    bool xRemoteStartDamperExhaust;
+    bool xResetAlarmHmiSupply;
+
+    /* Экземпляры трёх программ цикла */
+    S_PrgPlc         plc;
+    S_PrgVentilation ventilation;
+    S_PrgModbus      modbus;
+
+    uint32_t cycle_count; /* Общий счётчик циклов приложения */
+} S_App;
+
+/* Привязать шину и карту, инициализировать все программы */
+void App_Init(S_App *app, S_IoBus *io, S_ModbusMap *map);
+
+/* Выполнить один цикл приложения (PrgPlc -> PrgVentilation -> PrgModbus) */
+void App_Run(S_App *app);
+
+#endif /* USER_ALGORITHM_APP_H_ */

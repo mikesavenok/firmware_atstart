@@ -134,6 +134,10 @@ const S_ModbusRegDesc *ModbusMap_GetFields(E_ModbusFunction function, uint16_t *
 typedef struct {
     S_ModbusSlaveTable *table;
 
+    /* Теневая копия прошлого цикла (для отслеживания изменений со стороны SCADA/панели) */
+    S_ModbusHolding prev_holding; // копия сегмента FC03 для сравнения с таблицей
+    S_ModbusCoil    prev_coils; // копия сегмента FC01 для сравнения с таблицей
+
     /* Holding Registers (FC03 / FC06) */
 #define MODBUS_VAR_FC03(type, name, desc) type fc03_##name;
     MODBUS_HOLDING_REAL_LIST(MODBUS_VAR_FC03)
@@ -164,10 +168,12 @@ typedef struct {
 /* Привязать таблицу к карте, обнулить переменные и записать тестовый маркер. */
 void ModbusMap_Init(S_ModbusMap *map, S_ModbusSlaveTable *table);
 
-/* Прочитать команды и уставки из таблицы Modbus в переменные fc03_* / fc01_*. */
-void ModbusMap_Apply(S_ModbusMap *map);
+/* Функция сравнивает текущие значения в таблице Modbus с теневой копией (prev_holding и prev_coils)
+ и переносит в переменные fc03_* и fc01_* только те поля, которые изменились со стороны SCADA или панели. */
+void ModbusMap_ReadFromTable(S_ModbusMap *map);
 
-/* Записать результаты алгоритма из fc04_* / fc02_* в таблицу Modbus. */
-void ModbusMap_Publish(S_ModbusMap *map);
+/* Записать все актуальные значения (fc01_*..fc04_*) из карты в таблицу Modbus
+   и обновить теневую копию prev_holding / prev_coils. */
+void ModbusMap_WriteToTable(S_ModbusMap *map);
 
 #endif /* USER_MODBUS_MODBUS_MAP_H_ */

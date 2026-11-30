@@ -15,8 +15,8 @@
 #include "modbus/modbus_map.h"       // карта переменных алгоритма для SCADA/панели
 #include "modbus/modbus_rtu_slave.h" // слой Modbus RTU Slave (адрес + CRC + таблица)
 #include "modbus/modbus_tcp_slave.h" // слой Modbus TCP Slave (netconn, порт 502)
-#include "iobus/io_modules.h"        // образ процесса: slot[0] — бортовые IO, slot[1..15] — модули
-#include "plc/algorithm/pls_prg.h" // программа обработки PLS_PRG1
+#include "iobus/io_bus.h"        // образ процесса: slot[0] — бортовые IO, slot[1..15] — модули
+#include "algorithm/app.h" // Единое пространство приложения ПЛК (GVL + программы)
 
 /* add user code end private includes */
 
@@ -29,8 +29,8 @@
 /* add user code begin private define */
 /* Стеки задач в словах (StackType_t = 4 байта). */
 /* Modbus RTU: буферы кадра лежат в stComPort1 / stModbusRtuSlave1, крупных локальных
-   массивов нет — 256 слов (1 КБ) хватает. */
-#define APP_MODBUS_RTU_STACK_WORDS  ( 256u )
+   массивов нет — 512 слов (2 КБ) хватает с запасом. */
+#define APP_MODBUS_RTU_STACK_WORDS  ( 512u )
 /* Сторож приёма RTU: раз в секунду задача просыпается сама (даже если кадров нет)
    и проверяет порт. Если USART «залип» на флагах ошибок (Reset платы в середине
    посылки), ComPort_ReArm() снимет их и перезапустит DMA — приём оживёт сам. */
@@ -53,7 +53,7 @@ extern S_ModbusMap stModbusMap;      // карта переменных алго
 extern S_ModbusRtuSlave stModbusRtuSlave1; // Modbus RTU Slave, определён в main.c
 extern S_ModbusTcpSlave stModbusTcpSlave1; // Modbus TCP Slave, определён в main.c
 extern S_IoBus stIoBus;              // образ процесса iobus, определён в main.c
-extern S_PlsPrg stPlsPrg;            // программа обработки PLS_PRG1, определена в main.c
+extern S_App stApp; // Главный экземпляр приложения ПЛК, определён в main.c 
 
 /* Имена задач слотов Modbus TCP: суффикс = индекс слота, чтобы в отладчике и в
    vApplicationStackOverflowHook сразу было видно, какая задача упала. */
@@ -72,7 +72,7 @@ static const char *const app_modbus_tcp_task_names[] = { "modbus_tcp0", "modbus_
 /* add user code end 0 */
 
 /* task handler */
-TaskHandle_t my_task01_handle;
+TaskHandle_t iobus_task_handle;
 
 /* Idle task control block and stack */
 static StackType_t idle_task_stack[configMINIMAL_STACK_SIZE];
@@ -147,6 +147,22 @@ void modbus_task_func(void *pvParameters)
     }
 }
 
+/* Задача циклического выполнения прикладного алгоритма ПЛК (период 10 мс) */
+void codesys_task_func(void *pvParameters)
+{
+    (void)pvParameters;
+    TickType_t last_wake = xTaskGetTickCount();
+
+    for (;;)
+    {
+        /* Один цикл ПЛК: PrgPlc -> PrgVentilation -> PrgModbus (обмен картой внутри программы) */
+        App_Run(&stApp);
+
+        /* Строгая выдержка периода цикла 10 мс */
+        vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(10));
+    }
+}
+
 /* add user code end 1 */
 
 /**
@@ -156,13 +172,13 @@ void modbus_task_func(void *pvParameters)
   */
 void freertos_task_create(void)
 {
-  /* create my_task01 task */
-  xTaskCreate(my_task01_func,
-              "my_task01",
-              256,
+  /* create iobus_task task */
+  xTaskCreate(iobus_task_func,
+              "iobus_task",
+              512,
               NULL,
-              0,
-              &my_task01_handle);
+              1,
+              &iobus_task_handle);
 }
 
 /**
@@ -174,10 +190,14 @@ void wk_freertos_init(void)
 {
   /* add user code begin freertos_init 0 */
 
-  // Вторая задача: приоритет 3 выше, чем у my_task01 (0), — обмен по RS-485 не ждёт цикла ввода-вывода
-  xTaskCreate(modbus_task_func, "modbus_task", APP_MODBUS_RTU_STACK_WORDS, NULL, 3, NULL);
+  // Задача опроса Modbus RTU: стек 512 слов (2 КБ), приоритет 2
+  xTaskCreate(modbus_task_func, "modbus_task", APP_MODBUS_RTU_STACK_WORDS, NULL, 2, NULL);
+
+  // Задача прикладного алгоритма ПЛК: стек 512 слов (2 КБ), приоритет 3
+  xTaskCreate(codesys_task_func, "codesys_task", 512u, NULL, 3, NULL);
+
   // Modbus TCP Slave на порту 502: пул из MODBUS_TCP_MAX_CLIENTS задач-слотов
-  // (каждая спит в netconn_accept() на общем listen-сокете), приоритет 3
+  // (каждая спит в netconn_accept() на общем listen-сокете), приоритет 2
   for (uint8_t i = 0u; i < MODBUS_TCP_MAX_CLIENTS; i++)
   {
     const uint32_t name_count = (uint32_t)(sizeof(app_modbus_tcp_task_names) /
@@ -185,7 +205,7 @@ void wk_freertos_init(void)
     const char *task_name = (i < name_count) ? app_modbus_tcp_task_names[i] : "modbus_tcp";
 
     xTaskCreate(ModbusTcpSlave_Task, task_name, APP_MODBUS_TCP_STACK_WORDS,
-                &stModbusTcpSlave1.worker_params[i], 3, NULL);
+                &stModbusTcpSlave1.worker_params[i], 2, NULL);
   }
 
   /* add user code end freertos_init 0 */
@@ -207,54 +227,31 @@ void wk_freertos_init(void)
 }
 
 /**
-  * @brief my_task01 function.
+  * @brief iobus_task function.
   * @param  none
   * @retval none
   */
-void my_task01_func(void *pvParameters)
+void iobus_task_func(void *pvParameters)
 {
-  /* add user code begin my_task01_func 0 */
+  /* add user code begin iobus_task_func 0 */
   (void)pvParameters;
+  /* add user code end iobus_task_func 0 */
 
-  /* add user code end my_task01_func 0 */
+  /* add user code begin iobus_task_func 2 */
 
-  /* add user code begin my_task01_func 2 */
-
-  /* add user code end my_task01_func 2 */
+  /* add user code end iobus_task_func 2 */
 
   /* Infinite loop */
   while(1)
   {
-  /* add user code begin my_task01_func 1 */
-    // =====================================================================
-    // ЦИКЛ ПЛК (10 мс) — та же последовательность, что в любом ПЛК:
-    //
-    //     while (1) { ReadInputs(); PLC_PRG(); WriteOutputs(); }
-    //
-    // Modbus (ModbusMap_Apply/Publish) — это «драйвер SCADA», он стоит вокруг
-    // программы и в саму схему ПЛК не входит.
-    // =====================================================================
+  /* add user code begin iobus_task_func 1 */
 
-    // ReadInputs(): образ входов
-    //   slot[0]     <- ножки платы (DI1..DI8, ADC1)
-    //   slot[1..15] <- модули расширения по RS-485 (обмен — каркас)
+    /* Опрос входов платы/модулей и запись выходов в железо */
     IoBus_UpdateInputs(&stIoBus);
-
-    // Драйвер SCADA, вход: регистры -> in_* (уставки, команды)
-    ModbusMap_Apply(&stModbusMap);
-
-    // PLC_PRG(): программа обработки PLS_PRG1
-    //   читает in_* и slot[0].in_*, пишет out_* и slot[0].out_do[]
-    PlsPrg_Step(&stPlsPrg);
-
-    // WriteOutputs(): образ выходов -> ножки платы (DO1..DO8, ЦАП PA4)
     IoBus_WriteOutputs(&stIoBus);
 
-    // Драйвер SCADA, выход: out_* -> регистры (их читает SCADA)
-    ModbusMap_Publish(&stModbusMap);
-
-    vTaskDelay(10); // период цикла ПЛК
-  /* add user code end my_task01_func 1 */
+    vTaskDelay(pdMS_TO_TICKS(5));
+  /* add user code end iobus_task_func 1 */
   }
 }
 

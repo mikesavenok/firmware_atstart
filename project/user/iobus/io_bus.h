@@ -1,5 +1,5 @@
 /*
- * io_modules.h
+ * io_bus.h
  *
  * ВНУТРЕННЯЯ ШИНА ВВОДА-ВЫВОДА (iobus) — единый образ процесса ПЛК.
  *
@@ -17,12 +17,14 @@
  * out_* — то, что она выдаёт в железо.
  */
 
-#ifndef USER_IOBUS_IO_MODULES_H_
-#define USER_IOBUS_IO_MODULES_H_
+#ifndef USER_IOBUS_IO_BUS_H_
+#define USER_IOBUS_IO_BUS_H_
 
 #include "port/com_port.h"
 #include <stdbool.h>
 #include <stdint.h>
+#include "FreeRTOS.h"
+#include "semphr.h"
 
 /* Всего слотов: 0 — бортовые каналы платы, 1..15 — модули на шине RS-485. */
 #define KIOS_SLOTS_MAX 16
@@ -62,9 +64,9 @@ typedef struct {
     uint8_t out_ao_count;           /* сколько аналоговых выходов реально есть */
 
     /* Каналы — по одному элементу на канал (0/1 для дискретных, код АЦП/ЦАП
-       для аналоговых), как coils в modbus_table.h: 16 слотов дают 2 КБ образа
-       процесса вместо 4 КБ при упаковке «8 каналов в байт». Упаковку не делаем:
-       на шине каналы всё равно идут байтами состояния, а код читается проще. */
+      для аналоговых), как coils в modbus_table.h: 16 слотов дают 2 КБ образа
+      процесса вместо 4 КБ при упаковке «8 каналов в байт». Упаковку не делаем:
+      на шине каналы всё равно идут байтами состояния, а код читается проще. */
     uint8_t in_di[KIOS_CHANNELS_MAX];   /* значения дискретных входов */
     uint16_t in_ai[KIOS_CHANNELS_MAX];  /* отсчёты аналоговых входов (0..4095) */
     uint8_t out_do[KIOS_CHANNELS_MAX];  /* задания дискретных выходов */
@@ -77,8 +79,9 @@ typedef struct {
 typedef struct {
     S_ComPort *port;                /* физический порт шины (USART2 + DMA), может быть NULL */
     uint8_t count;                  /* сколько модулей расширения найдено (слоты 1..count) */
-    uint8_t out_online_count;       /* сколько слотов на связи, включая бортовой (VAR_OUTPUT) */
-    S_IoSlot slots[KIOS_SLOTS_MAX]; /* сам образ процесса */
+    uint8_t out_online_count; /* сколько слотов на связи, включая бортовой (VAR_OUTPUT) */
+    SemaphoreHandle_t mutex;  /* Мьютекс FreeRTOS: пока одна задача читает/пишет таблицу, вторая ждёт */   
+    S_IoSlot slots[KIOS_SLOTS_MAX]; /* сам образ процесса */        
 } S_IoBus;
 
 /* Привязать шину к порту и обнулить слоты; слот 0 получает паспорт бортовых
@@ -108,4 +111,10 @@ void IoBus_WriteOutputs(S_IoBus *bus);
    Возвращает true, если ответили все модули из 1..count. */
 bool IoBus_Poll(S_IoBus *bus);
 
-#endif /* USER_IOBUS_IO_MODULES_H_ */
+/* Захватить мьютекс шины перед чтением или записью слотов. */
+bool IoBus_Lock(S_IoBus *bus);
+
+/* Освободить мьютекс шины. */
+void IoBus_Unlock(S_IoBus *bus);
+
+#endif /* USER_IOBUS_IO_BUS_H_ */

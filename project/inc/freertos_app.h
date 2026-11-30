@@ -39,9 +39,9 @@
 /* add user code end exported macro */
 
 /* task handler */
-extern TaskHandle_t my_task01_handle;
+extern TaskHandle_t iobus_task_handle;
 /* declaration for task function */
-void my_task01_func(void *pvParameters);
+void iobus_task_func(void *pvParameters);
 
 /* add user code begin 0 */
 

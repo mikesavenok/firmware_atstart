@@ -1,5 +1,5 @@
 /*
- * io_modules.c
+ * io_bus.c
  *
  * Внутренняя шина ввода-вывода (iobus): образ процесса в слотах.
  *
@@ -9,7 +9,7 @@
  * Файл намеренно ничего не знает про Modbus: шина наружу не выходит.
  */
 
-#include "iobus/io_modules.h"
+#include "iobus/io_bus.h"
 #include "iobus/io_board.h"
 #include <string.h> // Для memset
 
@@ -60,6 +60,12 @@ void IoBus_Init(S_IoBus *bus, S_ComPort *port)
     bus->count = 0;
     bus->out_online_count = 0;
 
+    /* создаём сам мьютекс */
+    if (bus->mutex == NULL)
+    {
+        bus->mutex = xSemaphoreCreateMutex();
+    }
+
     // Обнуляем все слоты: модулей на шине пока нет.
     // memset обнуляет и is_online (false), и module_type (KIOS_MODULE_TYPE_UNKNOWN),
     // поэтому отдельный цикл по слотам не нужен.
@@ -72,6 +78,28 @@ void IoBus_Init(S_IoBus *bus, S_ComPort *port)
     bus->slots[KIOS_SLOT_BASE].module_type = KIOS_MODULE_TYPE_BASE_PLC;
     bus->slots[KIOS_SLOT_BASE].address = 0u;
     (void)strncpy(bus->slots[KIOS_SLOT_BASE].name, "BASE-PLC", KIOS_NAME_MAX - 1);
+}
+
+/* Захват мьютекса шины ввода-вывода */
+bool IoBus_Lock(S_IoBus *bus)
+{
+    if (bus == NULL || bus->mutex == NULL)
+    {
+        return false;
+    }
+
+    return (xSemaphoreTake(bus->mutex, portMAX_DELAY) == pdTRUE);
+}
+
+/* Освобождение мьютекса шины ввода-вывода */
+void IoBus_Unlock(S_IoBus *bus)
+{
+    if (bus == NULL || bus->mutex == NULL)
+    {
+        return;
+    }
+
+    xSemaphoreGive(bus->mutex);
 }
 
 // =========================================================================
@@ -175,19 +203,27 @@ void IoBus_UpdateInputs(S_IoBus *bus)
         return;
     }
 
-    // 1. Бортовые каналы: пины платы -> slot[0].in_di / in_ai.
-    //    Если у исполнения платы каналов нет, io_board сам выйдет.
-    IoBoard_ReadInputs(&bus->slots[KIOS_SLOT_BASE]);
+    // 1. Бортовые каналы: читаем под мьютексом (занимает микросекунды)
+    if (IoBus_Lock(bus))
+    {
+        IoBoard_ReadInputs(&bus->slots[KIOS_SLOT_BASE]);
+        bus->out_online_count = io_bus_count_online(bus);
+        IoBus_Unlock(bus); // <-- освобождаем мьютекс здесь
+    }
 
-    // 2. Модули расширения: один кадр «выходы прошлого цикла + входы».
-    //    Порт шины ещё не создан (USART2), поэтому обмена нет
+    // 2. Модули расширения: опрос по RS-485 идёт БЕЗ мьютекса, чтобы ожидание
+    //    ответа не тормозило codesys_task (внутри Poll мьютекс закроется только
+    //    на момент копирования готовых данных в слот)
     if (bus->count > 0u)
     {
         (void)IoBus_Poll(bus);
-    }
 
-    // 3. Диагностика для алгоритма: сколько слотов ответило
-    bus->out_online_count = io_bus_count_online(bus);
+        if (IoBus_Lock(bus))
+        {
+            bus->out_online_count = io_bus_count_online(bus);
+            IoBus_Unlock(bus); // <-- и освобождаем здесь
+        }
+    }
 }
 
 // =========================================================================
@@ -200,6 +236,12 @@ void IoBus_WriteOutputs(S_IoBus *bus)
         return;
     }
 
+    // Проверяем свободен ли мьютекс
+    if (!IoBus_Lock(bus))
+    {
+        return;
+    }
+
     // Бортовые каналы: out_do / out_ao -> пины платы (PD12, PG2..PG8, ЦАП PA4)
     IoBoard_WriteOutputs(&bus->slots[KIOS_SLOT_BASE]);
 
@@ -208,4 +250,7 @@ void IoBus_WriteOutputs(S_IoBus *bus)
     // RS-485 полудуплексная, один кадр на модуль дешевле двух. Задержка —
     // один цикл ПЛК (10 мс), для дискретных модулей это меньше времени
     // срабатывания выходного каскада.
+
+    // Освобождаем мьютекс
+    IoBus_Unlock(bus);
 }

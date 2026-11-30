@@ -13,7 +13,7 @@
 #ifndef USER_IOBUS_IO_BOARD_H_
 #define USER_IOBUS_IO_BOARD_H_
 
-#include "iobus/io_modules.h"
+#include "iobus/io_bus.h"
 
 /* Сколько каналов разведено на AT-START-F437 (см. doc/PINMAP.md). */
 #define IO_BOARD_DI_COUNT 8 /* DI1..DI8 = PE7..PE14, прямая логика */

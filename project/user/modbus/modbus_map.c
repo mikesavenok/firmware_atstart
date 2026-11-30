@@ -40,9 +40,9 @@ void ModbusMap_Init(S_ModbusMap *map, S_ModbusSlaveTable *table)
 }
 
 // =========================================================================
-// SCADA -> алгоритм
+// SCADA -> алгоритм (забираем только то, что изменилось с прошлого цикла)
 // =========================================================================
-void ModbusMap_Apply(S_ModbusMap *map)
+void ModbusMap_ReadFromTable(S_ModbusMap *map)
 {
     S_ModbusHolding holding;
     S_ModbusCoil coils;
@@ -52,28 +52,38 @@ void ModbusMap_Apply(S_ModbusMap *map)
         return;
     }
 
-    if (ModbusTable_Lock(map->table) == false)
+    if (ModbusTable_Lock(map->table) == false) /* Захватываем мьютекс таблицы */
     {
         return;
     }
 
-    // Копируем только начало сегментов: столько байт, сколько занимают поля.
-    // Дальше работаем с локальными копиями — мьютекс держим минимальное время.
+    /* Копируем сегменты FC03 и FC01 в локальные буферы и сразу отпускаем мьютекс */
     memcpy(&holding, map->table->holding_registers, sizeof(holding));
     memcpy(&coils, map->table->coils, sizeof(coils));
 
-    ModbusTable_Unlock(map->table);
+    ModbusTable_Unlock(map->table); /* Освобождаем мьютекс таблицы */
 
-    // Уставки: holding_registers с адреса 0 -> fc03_*
-#define MODBUS_APPLY_REAL(type, name, desc) map->fc03_##name = holding.real_regs.name;
+    /* Уставки REAL (FC03): обновляем переменную, только если регистр изменился в сети */
+#define MODBUS_APPLY_REAL(type, name, desc) \
+    if (memcmp(&holding.real_regs.name, &map->prev_holding.real_regs.name, sizeof(type)) != 0) { \
+        map->fc03_##name = holding.real_regs.name; \
+    }
     MODBUS_HOLDING_REAL_LIST(MODBUS_APPLY_REAL)
 #undef MODBUS_APPLY_REAL
-#define MODBUS_APPLY_INT(type, name, desc) map->fc03_##name = holding.int_regs.name;
+
+    /* Уставки INT (FC03): обновляем переменную, только если регистр изменился в сети */
+#define MODBUS_APPLY_INT(type, name, desc) \
+    if (holding.int_regs.name != map->prev_holding.int_regs.name) { \
+        map->fc03_##name = holding.int_regs.name; \
+    }
     MODBUS_HOLDING_INT_LIST(MODBUS_APPLY_INT)
 #undef MODBUS_APPLY_INT
 
-    // Команды: coils с адреса 0 -> fc01_*
-#define MODBUS_APPLY_BIT(type, name, desc) map->fc01_##name = (coils.name != 0u);
+    /* Команды Coils (FC01): обновляем переменную, только если бит изменился в сети */
+#define MODBUS_APPLY_BIT(type, name, desc) \
+    if (coils.name != map->prev_coils.name) { \
+        map->fc01_##name = (coils.name != 0u); \
+    }
     MODBUS_COIL_LIST(MODBUS_APPLY_BIT)
 #undef MODBUS_APPLY_BIT
 
@@ -81,26 +91,28 @@ void ModbusMap_Apply(S_ModbusMap *map)
 }
 
 // =========================================================================
-// Алгоритм -> SCADA
+// Алгоритм -> SCADA (публикуем все 4 области и обновляем теневую копию)
 // =========================================================================
-void ModbusMap_Publish(S_ModbusMap *map)
+void ModbusMap_WriteToTable(S_ModbusMap *map)
 {
-    /* input инициализируем нулём: в хвосте блока остаётся выравнивающий
-       паддинг, иначе в запасной регистр уедет мусор со стека */
-    S_ModbusInput input = {0};
-    S_ModbusContact contacts;
+    S_ModbusHolding holding = {0};
+    S_ModbusCoil    coils   = {0};
+    S_ModbusInput   input   = {0};
+    S_ModbusContact contacts = {0};
+    S_ModbusHolding table_holding;
+    S_ModbusCoil    table_coils;
 
     if (map == NULL || map->table == NULL)
     {
         return;
     }
 
-    // Счётчик циклов растёт — по нему в SCADA видно, что ПЛК жив и карта
-    // публикуется, даже пока алгоритм не написан
+    /* Счётчик циклов растёт — по нему в SCADA видно, что ПЛК жив и карта
+     публикуется, даже пока алгоритм не написан */
     map->cycle_count++;
     map->fc04_cycle_count = (uint16_t)(map->cycle_count & 0xFFFFu);
 
-    // Результаты алгоритма: fc04_* -> input_registers (FC04) с адреса 0
+    /* Собираем показания FC04 */
 #define MODBUS_PUBLISH_REAL(type, name, desc) input.real_regs.name = map->fc04_##name;
     MODBUS_INPUT_REAL_LIST(MODBUS_PUBLISH_REAL)
 #undef MODBUS_PUBLISH_REAL
@@ -108,21 +120,64 @@ void ModbusMap_Publish(S_ModbusMap *map)
     MODBUS_INPUT_INT_LIST(MODBUS_PUBLISH_INT)
 #undef MODBUS_PUBLISH_INT
 
-    // Битовые статусы алгоритма: fc02_* -> discrete_inputs (FC02) с адреса 0
+    /* Собираем статусы FC02 */
 #define MODBUS_PUBLISH_BIT(type, name, desc) contacts.name = map->fc02_##name ? 1u : 0u;
     MODBUS_CONTACT_LIST(MODBUS_PUBLISH_BIT)
 #undef MODBUS_PUBLISH_BIT
 
-    if (ModbusTable_Lock(map->table) == false)
+    if (ModbusTable_Lock(map->table) == false) /* Захватываем мьютекс таблицы */
     {
         return;
     }
 
-    // Копируем только поля сегментов; хвост сегмента остаётся запасом
-    memcpy(map->table->input_registers, &input, sizeof(input));
-    memcpy(map->table->discrete_inputs, &contacts, sizeof(contacts));
+    /* Что лежит в таблице сейчас: сюда могли попасть записи от SCADA за время цикла */
+    memcpy(&table_holding, map->table->holding_registers, sizeof(table_holding));
+    memcpy(&table_coils, map->table->coils, sizeof(table_coils));
 
-    ModbusTable_Unlock(map->table);
+    /* FC03 REAL: поле изменено в сети — забираем его в карту, а не затираем */
+#define MODBUS_MERGE_HOLDING_REAL(type, name, desc)                                            \
+    if (memcmp(&table_holding.real_regs.name, &map->prev_holding.real_regs.name, sizeof(type)) != 0) { \
+        map->fc03_##name      = table_holding.real_regs.name;                                   \
+        holding.real_regs.name = table_holding.real_regs.name;                                  \
+    } else {                                                                                    \
+        holding.real_regs.name = map->fc03_##name;                                              \
+    }
+    MODBUS_HOLDING_REAL_LIST(MODBUS_MERGE_HOLDING_REAL)
+#undef MODBUS_MERGE_HOLDING_REAL
+
+    /* FC03 INT: то же правило для 16-битных уставок */
+#define MODBUS_MERGE_HOLDING_INT(type, name, desc)                        \
+    if (table_holding.int_regs.name != map->prev_holding.int_regs.name) {  \
+        map->fc03_##name     = table_holding.int_regs.name;                \
+        holding.int_regs.name = table_holding.int_regs.name;               \
+    } else {                                                               \
+        holding.int_regs.name = map->fc03_##name;                          \
+    }
+    MODBUS_HOLDING_INT_LIST(MODBUS_MERGE_HOLDING_INT)
+#undef MODBUS_MERGE_HOLDING_INT
+
+    /* FC01: бит изменён в сети — команда важнее значения из карты */
+#define MODBUS_MERGE_COIL(type, name, desc)              \
+    if (table_coils.name != map->prev_coils.name) {      \
+        map->fc01_##name = (table_coils.name != 0u);     \
+        coils.name       = table_coils.name;             \
+    } else {                                             \
+        coils.name = map->fc01_##name ? 1u : 0u;         \
+    }
+    MODBUS_COIL_LIST(MODBUS_MERGE_COIL)
+#undef MODBUS_MERGE_COIL
+
+    /* Публикуем все 4 области из карты в общую таблицу Modbus */
+    memcpy(map->table->holding_registers, &holding, sizeof(holding)); /* Копируем регистры FC03 */
+    memcpy(map->table->coils, &coils, sizeof(coils));                 /* Копируем биты FC01 */
+    memcpy(map->table->input_registers, &input, sizeof(input));       /* Копируем регистры FC04 */
+    memcpy(map->table->discrete_inputs, &contacts, sizeof(contacts)); /* Копируем биты FC02 */
+
+    ModbusTable_Unlock(map->table); /* Освобождаем мьютекс таблицы */
+
+    /* Запоминаем опубликованные значения FC03 и FC01 в теневой копии */
+    map->prev_holding = holding;
+    map->prev_coils   = coils;
 }
 
 // =========================================================================

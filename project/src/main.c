@@ -47,7 +47,8 @@
 #include "modbus/modbus_rtu_slave.h"
 #include "modbus/modbus_tcp_slave.h"
 #include "iobus/io_board.h"
-#include "plc/algorithm/pls_prg.h"
+#include "algorithm/app.h" /* Единое пространство приложения ПЛК (GVL + программы) */
+
 /* add user code end private includes */
 
 /* private typedef -----------------------------------------------------------*/
@@ -75,7 +76,7 @@ S_ModbusMap stModbusMap;             // карта переменных алго
 S_ModbusRtuSlave stModbusRtuSlave1;  // Modbus RTU Slave на порту №1
 S_ModbusTcpSlave stModbusTcpSlave1;  // Modbus TCP Slave на порту 502 (сокеты создаются в задаче)
 S_IoBus stIoBus;                     // образ процесса iobus: slot[0] — бортовые IO, slot[1..15] — модули
-S_PlsPrg stPlsPrg;                   // программа обработки PLS_PRG1 (VAR + ссылки на шину и карту)
+S_App stApp; // Главный экземпляр приложения ПЛК
 
 /* add user code end private variables */
 
@@ -249,14 +250,13 @@ int main(void)
    // Порт шины расширения ещё не создан (USART2), поэтому NULL: обмен — каркас.
    IoBus_Init(&stIoBus, NULL);
    IoBus_ConfigureBase(&stIoBus, IO_BOARD_DI_COUNT, IO_BOARD_DO_COUNT,
-                       IO_BOARD_AI_COUNT, IO_BOARD_AO_COUNT);
+                        IO_BOARD_AI_COUNT, IO_BOARD_AO_COUNT);
 
-   // Программа PLS_PRG1: связывает каналы слота 0 с переменными карты регистров
-   PlsPrg_Init(&stPlsPrg, &stIoBus, &stModbusMap);
+   App_Init(&stApp, &stIoBus, &stModbusMap); // Инициализация приложения и привязка шины и карты
 
    // Карта регистров уже проинициализирована выше (ModbusMap_Init)
 
-  /* add user code end 2 */
+   /* add user code end 2 */
 
   /* init freertos function. */
   wk_freertos_init();
@@ -265,7 +265,7 @@ int main(void)
   {
     /* add user code begin 3 */
 
-    /* add user code end 3 */
+      /* add user code end 3 */
   }
 }
 

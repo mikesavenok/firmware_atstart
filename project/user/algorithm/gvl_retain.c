@@ -1,4 +1,4 @@
-#include "plc/algorithm/gvl_retain.h"
+#include "algorithm/gvl_retain.h"
 
 /* Образец заводских настроек (хранится во FLASH, ОЗУ не занимает) */
 static const S_GvlRetain s_defaults = {
