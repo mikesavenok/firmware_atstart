@@ -1,11 +1,11 @@
 /*
- * modbus_map_desc.c
+ * prg_modbus_desc.c
  *
- * Таблица дескрипторов переменных (адреса, размеры, описания) для автогенерации CSV
- * и документации. Не участвует в цикле реального времени.
+ * Таблица дескрипторов переменных карты (адреса, размеры, описания) для
+ * автогенерации CSV и документации. Не участвует в цикле реального времени.
  */
 
-#include "modbus/modbus_map.h"
+#include "algorithm/program/prg_modbus.h"
 #include <stddef.h> /* Для системного оператора offsetof (смещение поля в структуре) */
 
 /* Адрес считает компилятор: offsetof внутри блока + смещение блока в сегменте,
@@ -60,7 +60,7 @@ static const S_ModbusRegDesc s_contacts[] = {
 #define MODBUS_COUNT_OF(array) ((uint16_t)(sizeof(array) / sizeof((array)[0])))
 
 /* Возвращает массив дескрипторов выбранного сегмента и записывает число элементов в *count */
-const S_ModbusRegDesc *ModbusMap_GetFields(E_ModbusFunction function, uint16_t *count)
+const S_ModbusRegDesc *PrgModbus_GetFields(E_ModbusFunction function, uint16_t *count)
 {
     static const S_ModbusRegDesc *const lists[MODBUS_FUNCTION_COUNT] = {
         s_holding_real,

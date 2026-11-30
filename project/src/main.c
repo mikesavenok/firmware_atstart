@@ -43,12 +43,12 @@
 #include "analog/analog_control.h"
 #include "port/com_port.h"
 #include "modbus/modbus_table.h"
-#include "modbus/modbus_map.h"
 #include "modbus/modbus_rtu_slave.h"
 #include "modbus/modbus_tcp_slave.h"
 #include "iobus/io_board.h"
 #include "algorithm/app.h" /* Единое пространство приложения ПЛК (GVL + программы) */
 #include "algorithm/retain.h" /* Загрузка заводских энергонезависимых уставок */
+#include "algorithm/program/prg_modbus.h" /* PRG_ModbusTCP: обмен с таблицей Modbus */
 
 /* add user code end private includes */
 
@@ -73,7 +73,6 @@ S_DiscreteControl stDiscreteControl; // структура дискретных 
 S_AnalogControl stAnalogControl; // структура аналогового канала
 S_ComPort stComPort1;           // физический порт RS-485 №1 (USART1 + DMA1, буферы и семафор)
 S_ModbusTable stModbusTable1;   // общая 4-сегментная таблица ПЛК (одна для RTU и TCP)
-S_ModbusMap stModbusMap;             // карта переменных алгоритма: именованные поля поверх сегментов
 S_ModbusRtuSlave stModbusRtuSlave1;  // Modbus RTU Slave на порту №1
 S_ModbusTcpSlave stModbusTcpSlave1;  // Modbus TCP Slave на порту 502 (сокеты создаются в задаче)
 S_IoBus stIoBus;                     // образ процесса iobus: slot[0] — бортовые IO, slot[1..15] — модули
@@ -229,35 +228,33 @@ int main(void)
   Discrete_Control_Init(&stDiscreteControl);
   Analog_Control_Init(&stAnalogControl);
 
-   // Связываем программный объект stComPort1 с железом (USART1 + DMA1 каналы 2 и 3)
-   ComPort_Init(&stComPort1, USART1, DMA1_CHANNEL2, DMA1_CHANNEL3, DMA1_FDT3_FLAG);
+  // Связываем программный объект stComPort1 с железом (USART1 + DMA1 каналы 2 и 3)
+  ComPort_Init(&stComPort1, USART1, DMA1_CHANNEL2, DMA1_CHANNEL3, DMA1_FDT3_FLAG);
 
-   // Готовим общую таблицу: катушки, дискретные входы, входные и хранные регистры + мьютекс
-   ModbusTable_Init(&stModbusTable1);
+  // Готовим общую таблицу: катушки, дискретные входы, входные и хранные регистры + мьютекс
+  ModbusTable_Init(&stModbusTable1);
 
-   // Карта переменных алгоритма: те же сегменты, но доступ по именам полей
-   // (аналог fbModbusTCPSlave: ADR + SIZEOF). В регистре 8 кладётся тестовое
-   // число 1234 — по нему сразу видно в Modbus Poll, что связь есть.
-   ModbusMap_Init(&stModbusMap, &stModbusTable1);
+  // Modbus TCP Slave (порт 502) на той же таблице; сокет создаётся уже в задаче
+  ModbusTcpSlave_Init(&stModbusTcpSlave1, &stModbusTable1, 1);
 
-   // Modbus TCP Slave (порт 502) на той же таблице; сокет создаётся уже в задаче
-   ModbusTcpSlave_Init(&stModbusTcpSlave1, &stModbusTable1, 1);
+  // Modbus RTU Slave с сетевым адресом 1 работает поверх порта и общей таблицы
+  ModbusRtuSlave_Init(&stModbusRtuSlave1, &stComPort1, &stModbusTable1, 1);
 
-   // Modbus RTU Slave с сетевым адресом 1 работает поверх порта и общей таблицы
-   ModbusRtuSlave_Init(&stModbusRtuSlave1, &stComPort1, &stModbusTable1, 1);
+  // Образ процесса iobus: слот 0 — бортовые каналы платы (исполнение платы без
+  // бортовых IO задаётся четырьмя нулями), слоты 1..15 — модули расширения.
+  // Порт шины расширения ещё не создан (USART2), поэтому NULL: обмен — каркас.
+  IoBus_Init(&stIoBus, NULL);
+  IoBus_ConfigureBase(&stIoBus, IO_BOARD_DI_COUNT, IO_BOARD_DO_COUNT,
+                      IO_BOARD_AI_COUNT, IO_BOARD_AO_COUNT);
 
-   // Образ процесса iobus: слот 0 — бортовые каналы платы (исполнение платы без
-   // бортовых IO задаётся четырьмя нулями), слоты 1..15 — модули расширения.
-   // Порт шины расширения ещё не создан (USART2), поэтому NULL: обмен — каркас.
-   IoBus_Init(&stIoBus, NULL);
-   IoBus_ConfigureBase(&stIoBus, IO_BOARD_DI_COUNT, IO_BOARD_DO_COUNT,
-                        IO_BOARD_AI_COUNT, IO_BOARD_AO_COUNT);
+  // Заводские уставки в stRetain — до публикации их в таблицу Modbus
+  Retain_LoadDefaults();
 
-   Retain_LoadDefaults(); // Загружаем заводские уставки в stRetain до публикации карты Modbus
+  // Инициализация приложения: привязка шины и таблицы Modbus, Init всех программ
+  App_Init(&stApp, &stIoBus, &stModbusTable1);
 
-   App_Init(&stApp, &stIoBus, &stModbusMap); // Инициализация приложения и привязка шины и карты
-
-   ModbusMap_WriteToTable(&stModbusMap); // Публикуем заводские уставки из stRetain в таблицу и теневую копию до старта задач
+  // Публикуем заводские уставки из stRetain в таблицу и теневую копию до старта задач
+  PrgModbus_WriteToTable(&stApp.modbus);
 
    /* add user code end 2 */
 

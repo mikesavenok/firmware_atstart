@@ -48,7 +48,6 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     project/user/discrete/discrete_control.c
     project/user/port/com_port.c
     project/user/modbus/modbus_table.c
-    project/user/modbus/modbus_map.c
     project/user/modbus/modbus_rtu_slave.c
     project/user/modbus/modbus_rtu_master.c
     project/user/modbus/modbus_tcp_slave.c
@@ -59,10 +58,10 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     project/user/algorithm/program/prg_plc.c
     project/user/algorithm/program/prg_ventilation.c
     project/user/algorithm/program/prg_modbus.c
+    project/user/algorithm/program/prg_modbus_desc.c
     project/user/algorithm/app.c
     project/user/algorithm/library/standard/trigger.c
     project/user/algorithm/fb/damper.c
-    project/user/modbus/modbus_map_desc.c
     # Add user sources here
 )
 
@@ -78,7 +77,7 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
 )
 
-# Карта регистров (modbus_map.h) держит сегменты таблицы как «окно» на массивы
+# Карта регистров (prg_modbus.h) держит сегменты таблицы как «окно» на массивы
 # байт (ADR + SIZEOF по-кодесисовски) и копирует их через memcpy. Strict aliasing
 # здесь не нужен, но флаг оставлен без изменений: он страхует любые будущие
 # приведения указателей в модулях Modbus
@@ -92,7 +91,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 )
 
 # -----------------------------------------------------------------------------
-# doc/registers.csv — карта регистров Modbus из X-списков modbus_map.h.
+# doc/registers.csv — карта регистров Modbus из X-списков prg_modbus.h.
 # Скрипт cmake/gen_registers.cmake (чистый CMake, без Python) пишет сухой CSV
 # (UTF-8 с BOM, разделитель «;» — открывается в Excel). Правило перезапускается,
 # когда изменился список переменных, размеры сегментов или сам скрипт.
@@ -102,16 +101,16 @@ set(REGISTERS_CSV ${CMAKE_CURRENT_SOURCE_DIR}/doc/registers.csv)
 add_custom_command(
     OUTPUT ${REGISTERS_CSV}
     COMMAND ${CMAKE_COMMAND}
-        "-DMODBUS_MAP_H=${CMAKE_CURRENT_SOURCE_DIR}/project/user/modbus/modbus_map.h"
+        "-DMODBUS_MAP_H=${CMAKE_CURRENT_SOURCE_DIR}/project/user/algorithm/program/prg_modbus.h"
         "-DMODBUS_TABLE_H=${CMAKE_CURRENT_SOURCE_DIR}/project/user/modbus/modbus_table.h"
-        "-DMODBUS_MAP_C=${CMAKE_CURRENT_SOURCE_DIR}/project/user/modbus/modbus_map.c"
+        "-DMODBUS_MAP_C=${CMAKE_CURRENT_SOURCE_DIR}/project/user/algorithm/program/prg_modbus.c"
         "-DREGISTERS_CSV=${REGISTERS_CSV}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gen_registers.cmake"
     DEPENDS
         cmake/gen_registers.cmake
-        project/user/modbus/modbus_map.h
+        project/user/algorithm/program/prg_modbus.h
         project/user/modbus/modbus_table.h
-        project/user/modbus/modbus_map.c
+        project/user/algorithm/program/prg_modbus.c
     COMMENT "Карта регистров -> doc/registers.csv"
     VERBATIM
 )

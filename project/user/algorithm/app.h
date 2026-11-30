@@ -2,7 +2,7 @@
 #define USER_ALGORITHM_APP_H_
 
 #include "iobus/io_bus.h"
-#include "modbus/modbus_map.h"
+#include "modbus/modbus_table.h"
 #include "algorithm/retain.h"
 #include "algorithm/program/prg_plc.h"
 #include "algorithm/program/prg_ventilation.h"
@@ -13,8 +13,7 @@
 /* Единое пространство приложения ПЛК (аналог GVL + программы в CODESYS) */
 typedef struct S_App {
     /* Связь с внешними слоями прошивки */
-    S_IoBus     *io;
-    S_ModbusMap *map;
+    S_IoBus *io; /* VAR_IN_OUT: образ процесса iobus (slot[0] — бортовые IO) */
 
     /* Глобальные переменные (аналог GVL в CODESYS) */
     bool xRemoteStartDamperSupply;
@@ -32,8 +31,8 @@ typedef struct S_App {
     float    reserve_real;    /* Временный резерв для непустого сегмента REAL */
 } S_App;
 
-/* Привязать шину и карту, инициализировать все программы */
-void App_Init(S_App *app, S_IoBus *io, S_ModbusMap *map);
+/* Привязать шину и таблицу Modbus, инициализировать все программы */
+void App_Init(S_App *app, S_IoBus *io, S_ModbusTable *table);
 
 /* Выполнить один цикл приложения (PrgPlc -> PrgVentilation -> PrgModbus) */
 void App_Run(S_App *app);

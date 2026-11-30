@@ -85,7 +85,7 @@ typedef struct {
     uint8_t discrete_inputs[MODBUS_DISCRETE_INPUTS_COUNT];
 
     /* Сегмент 3: входные регистры (только чтение по протоколу).
-       _Alignas(4) — требование modbus_map.h: на этот массив накладывается
+       _Alignas(4) — требование prg_modbus.h: на этот массив накладывается
        union с полями float, а они должны лежать на адресе, кратном 4. */
     _Alignas(4) uint16_t input_registers[MODBUS_INPUT_REGISTERS_COUNT];
 
@@ -102,7 +102,7 @@ typedef struct {
 } S_ModbusTable;
 
 /* Регистровые сегменты обязаны стоять на адресах, кратных 4: на них
-   накладывается карта с полями float (modbus_map.h). Проверка на этапе
+   накладывается карта с полями float (prg_modbus.h). Проверка на этапе
    компиляции, чтобы добавление поля в таблицу не сломало выравнивание. */
 _Static_assert(offsetof(S_ModbusTable, input_registers) % 4u == 0u,
                "input_registers must be 4-byte aligned");

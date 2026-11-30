@@ -5,8 +5,8 @@
 #   cmake -DMODBUS_MAP_H=<...> -DMODBUS_TABLE_H=<...> -DMODBUS_MAP_C=<...>
 #         -DREGISTERS_CSV=<...> -P cmake/gen_registers.cmake
 #
-# Источник — X-списки modbus_map.h. Адреса считаются так, как их раскладывает
-# компилятор: сначала весь блок REAL, сразу за ним блок 16-битных
+# Источник — X-списки prg_modbus.h (PRG_ModbusTCP). Адреса считаются так, как их
+# раскладывает компилятор: сначала весь блок REAL, сразу за ним блок 16-битных
 # (S_ModbusHolding / S_ModbusInput = real_regs -> int_regs).
 #
 # Файл: UTF-8 с BOM, разделитель «;», CRLF — открывается в Excel двойным
@@ -31,7 +31,7 @@ foreach(var MODBUS_MAP_H MODBUS_TABLE_H MODBUS_MAP_C REGISTERS_CSV)
 endforeach()
 
 if(NOT EXISTS "${MODBUS_MAP_H}")
-    message(FATAL_ERROR "gen_registers: не найден modbus_map.h ('${MODBUS_MAP_H}')")
+    message(FATAL_ERROR "gen_registers: не найден prg_modbus.h ('${MODBUS_MAP_H}')")
 endif()
 if(REGISTERS_CSV STREQUAL "")
     message(FATAL_ERROR "gen_registers: не задан REGISTERS_CSV")
@@ -78,7 +78,7 @@ function(gen_block define_name out_var)
     endforeach()
 
     if(block STREQUAL "")
-        message(FATAL_ERROR "gen_registers: в modbus_map.h нет списка ${define_name}")
+        message(FATAL_ERROR "gen_registers: в prg_modbus.h нет списка ${define_name}")
     endif()
     set(${out_var} "${block}" PARENT_SCOPE)
 endfunction()
@@ -248,7 +248,7 @@ if(NOT file_total EQUAL parsed_total)
     message(FATAL_ERROR "gen_registers: разобрано ${parsed_total} строк X(), а в файле ${file_total} — проверьте «;» в описании и «\\» в конце строки")
 endif()
 
-# Служебное тестовое число — последний регистр holding (пишет ModbusMap_Init)
+# Служебное тестовое число — последний регистр holding (пишет PrgModbus_Init)
 if(test_value GREATER 0)
     math(EXPR test_addr "${holding_max} - 1")
     string(APPEND holding_rows "FC03;${test_addr};-;UINT16;Тестовое число ${test_value}\n")

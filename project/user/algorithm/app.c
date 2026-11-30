@@ -1,9 +1,8 @@
 #include "algorithm/app.h"
-#include "algorithm/retain.h"
 #include <string.h> /* Для системной функции memset */
 
-/* Привязать шину и карту, инициализировать все программы приложения */
-void App_Init(S_App *app, S_IoBus *io, S_ModbusMap *map)
+/* Привязать шину и таблицу Modbus, инициализировать все программы приложения */
+void App_Init(S_App *app, S_IoBus *io, S_ModbusTable *table)
 {
     if (app == NULL)
     {
@@ -12,14 +11,13 @@ void App_Init(S_App *app, S_IoBus *io, S_ModbusMap *map)
 
     memset(app, 0, sizeof(*app)); /* Обнуляем всю память структуры приложения в ОЗУ */
 
-    /* Сохраняем ссылки на внешние слои: шину ввода-вывода и карту Modbus */
+    /* Сохраняем ссылку на внешний слой: образ процесса iobus */
     app->io = io;
-    app->map = map; 
 
     /* Инициализируем каждую из трёх программ цикла */
     PrgPlc_Init(&app->plc);
     PrgVentilation_Init(&app->ventilation);
-    PrgModbus_Init(&app->modbus);
+    PrgModbus_Init(&app->modbus, table); /* привязка таблицы Modbus к программе обмена */
 }
 
 /* Выполнить один полный цикл приложения ПЛК */

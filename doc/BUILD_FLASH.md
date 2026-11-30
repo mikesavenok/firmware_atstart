@@ -30,7 +30,7 @@ RAM 120440 B (+492 B FLASH / +6392 B RAM к предыдущему этапу �
 
 `.vscode/launch.json` → конфигурация **Debug AT32F437 (AT-Link)** (cortex-debug +
 OpenOCD, Cortex Live Watch 4 Гц, остановка на `main`). Через Live Watch удобно
-смотреть `stModbusTable1`, `stModbusMap`, `stComPort1`, `stModbusRtuSlave1`, `stModbusTcpSlave1`,
+смотреть `stModbusTable1`, `stApp.modbus`, `stComPort1`, `stModbusRtuSlave1`, `stModbusTcpSlave1`,
 `stAnalogControl`, `stDiscreteControl`, `wk_emac_diag_*`. Счётчики Modbus:
 `stComPort1.rx_dropped`, `stComPort1.rx_errors`, `stModbusRtuSlave1.total_requests` /
 `broadcast_requests` /
