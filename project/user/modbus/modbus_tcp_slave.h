@@ -8,7 +8,7 @@
  * только со своим клиентом. select/poll не нужен — задача спит в accept/recv.
  *
  * Буфер 260 байт на слот = 7 байт заголовка MBAP + максимум 253 байта PDU.
- * Данные берём из той же S_ModbusSlaveTable, что и RTU — таблица одна на всё
+ * Данные берём из той же S_ModbusTable, что и RTU — таблица одна на всё
  * (мьютекс внутри ModbusTable_ProcessPdu), поэтому слоты друг другу не мешают.
  */
 
@@ -95,7 +95,7 @@ typedef struct {
 
 /* Состояние сервера Modbus TCP. */
 struct S_ModbusTcpSlave {
-    S_ModbusSlaveTable *table;      /* общая таблица данных (одна с RTU) */
+    S_ModbusTable *table;      /* общая таблица данных (одна с RTU) */
 
     struct netconn *listen_conn;    /* сокет сервера: общий для всех слотов */
     uint16_t port;                  /* обычно MODBUS_TCP_PORT */
@@ -117,7 +117,7 @@ struct S_ModbusTcpSlave {
 };
 
 /* Привязать сервер к общей таблице. Вызывать после ModbusTable_Init(). */
-void ModbusTcpSlave_Init(S_ModbusTcpSlave *slave, S_ModbusSlaveTable *table, uint8_t unit_id);
+void ModbusTcpSlave_Init(S_ModbusTcpSlave *slave, S_ModbusTable *table, uint8_t unit_id);
 
 /* Задача слота: pvParameters — указатель на S_ModbusTcpWorkerParam
    (лежит в slave->worker_params[]). Задач столько же, сколько слотов; сам

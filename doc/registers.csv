@@ -1,18 +1,14 @@
 ﻿Функция;Адрес;Переменная в карте;Тип;Описание
-FC01;0;ton_in;BOOL;Вход таймера TON
-FC01;1;tof_in;BOOL;Вход таймера TOF
-FC01;2;tp_in;BOOL;Вход таймера TP
-FC02;0;ton_q;BOOL;Выход таймера TON
-FC02;1;tof_q;BOOL;Выход таймера TOF
-FC02;2;tp_q;BOOL;Выход таймера TP
-FC03;0..1;ai_pa3;REAL;Аналоговый вход платы PA3
-FC03;2..3;ao_pa4;REAL;Аналоговый выход платы PA4
-FC03;4;ton_pt;UINT16;Уставка TON, мс
-FC03;5;tof_pt;UINT16;Уставка TOF, мс
-FC03;6;tp_pt;UINT16;Уставка TP, мс
+FC01;0;damper_sup_use_ls_open;BOOL;Исп. концевик откр. прит. заслонки
+FC01;1;damper_sup_use_ls_close;BOOL;Исп. концевик закр. прит. заслонки
+FC01;2;damper_sup_remote_start;BOOL;Дист. пуск прит. заслонки
+FC01;3;damper_sup_reset_alarm;BOOL;Сброс аварий прит. заслонки
+FC02;0;damper_sup_start;BOOL;Команда открытия прит. заслонки
+FC02;1;damper_sup_alarm_open;BOOL;Авария: прит. заслонка не открыта
+FC02;2;damper_sup_alarm_close;BOOL;Авария: прит. заслонка не закрыта
+FC03;0..1;reserve_real;REAL;Резерв REAL (выравнивание 4 байта)
+FC03;2;damper_sup_travel_sec;UINT16;Время хода прит. заслонки, сек
+FC03;3;damper_sup_delay_sec;UINT16;Задержка пуска прит. заслонки, сек
 FC03;511;-;UINT16;Тестовое число 1234
-FC04;0..1;output;REAL;Выход алгоритма
+FC04;0..1;reserve_in_real;REAL;Резерв входного REAL
 FC04;2;cycle_count;UINT16;Счётчик циклов ПЛК
-FC04;3;ton_et;UINT16;Прошедшее время TON, мс
-FC04;4;tof_et;UINT16;Прошедшее время TOF, мс
-FC04;5;tp_et;UINT16;Прошедшее время TP, мс

@@ -28,7 +28,7 @@ typedef struct {
     S_ComPort *port;            /* тот же физический порт, что и у slave */
 
     /* Принятый ответ прибора: адрес(1) + PDU + CRC(2) — ровно так, как пришёл из линии.
-       Мастер НЕ пишет в S_ModbusSlaveTable: значения по сегментам раскладывает
+       Мастер НЕ пишет в S_ModbusTable: значения по сегментам раскладывает
        вызывающий код, иначе опрос частотника затрёт регистры ПЛК, которые читает SCADA. */
     uint8_t rx_frame[MODBUS_RTU_MASTER_RX_SIZE];
     uint16_t rx_len;            /* длина ответа в rx_frame (0 — ответа нет) */
@@ -47,7 +47,7 @@ void ModbusRtuMaster_Init(S_ModbusRtuMaster *master, S_ComPort *port, uint32_t t
  * Пока не реализовано — возвращает false.
  *
  * Контракт для следующего этапа (заголовок менять не придётся):
- *   - результат НЕ попадает в S_ModbusSlaveTable. Принятый кадр лежит в
+ *   - результат НЕ попадает в S_ModbusTable. Принятый кадр лежит в
  *     master->rx_frame, PDU ответа начинается с master->rx_frame[1] и занимает
  *     master->rx_len - 3 байт;
  *   - приёмный буфер порта функция освобождает сама (ComPort_ReleaseFrame)

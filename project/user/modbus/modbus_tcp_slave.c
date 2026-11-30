@@ -21,7 +21,7 @@
 // =========================================================================
 // Инициализация сервера
 // =========================================================================
-void ModbusTcpSlave_Init(S_ModbusTcpSlave *slave, S_ModbusSlaveTable *table, uint8_t unit_id)
+void ModbusTcpSlave_Init(S_ModbusTcpSlave *slave, S_ModbusTable *table, uint8_t unit_id)
 {
     // Как и в остальных модулях: без структуры работать не с чем
     if (slave == NULL) {

@@ -3,7 +3,7 @@
 
 #include "iobus/io_bus.h"
 #include "modbus/modbus_map.h"
-#include "algorithm/gvl_retain.h"
+#include "algorithm/retain.h"
 #include "algorithm/program/prg_plc.h"
 #include "algorithm/program/prg_ventilation.h"
 #include "algorithm/program/prg_modbus.h"
@@ -26,7 +26,10 @@ typedef struct S_App {
     S_PrgVentilation ventilation;
     S_PrgModbus      modbus;
 
-    uint32_t cycle_count; /* Общий счётчик циклов приложения */
+    /* Диагностика и служебные поля для карты Modbus */
+    uint32_t cycle_count;     /* Общий счётчик циклов приложения */
+    uint16_t cycle_count_u16; /* 16-битный счётчик циклов ПЛК (для FC04) */
+    float    reserve_real;    /* Временный резерв для непустого сегмента REAL */
 } S_App;
 
 /* Привязать шину и карту, инициализировать все программы */

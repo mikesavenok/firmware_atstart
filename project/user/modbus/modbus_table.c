@@ -38,7 +38,7 @@ static uint16_t modbus_exception(uint8_t *response, uint8_t function, uint8_t co
 // =========================================================================
 // 1. Инициализация таблицы и работа с мьютексом
 // =========================================================================
-void ModbusTable_Init(S_ModbusSlaveTable *table)
+void ModbusTable_Init(S_ModbusTable *table)
 {
     if (table == NULL) {
         return;
@@ -57,7 +57,7 @@ void ModbusTable_Init(S_ModbusSlaveTable *table)
     table->exception_count = 0;
 }
 
-bool ModbusTable_Lock(S_ModbusSlaveTable *table)
+bool ModbusTable_Lock(S_ModbusTable *table)
 {
     if (table == NULL || table->mutex == NULL) {
         return false;
@@ -67,7 +67,7 @@ bool ModbusTable_Lock(S_ModbusSlaveTable *table)
     return (xSemaphoreTake(table->mutex, portMAX_DELAY) == pdTRUE);
 }
 
-void ModbusTable_Unlock(S_ModbusSlaveTable *table)
+void ModbusTable_Unlock(S_ModbusTable *table)
 {
     if (table != NULL && table->mutex != NULL) {
         xSemaphoreGive(table->mutex);
@@ -311,7 +311,7 @@ static uint16_t modbus_write_multiple_registers(const uint8_t *request, uint16_t
 // =========================================================================
 // 6. Главная функция: разобрать PDU запроса и собрать PDU ответа
 // =========================================================================
-uint16_t ModbusTable_ProcessPdu(S_ModbusSlaveTable *table,
+uint16_t ModbusTable_ProcessPdu(S_ModbusTable *table,
                                 const uint8_t *request, uint16_t request_len,
                                 uint8_t *response, uint16_t response_max)
 {

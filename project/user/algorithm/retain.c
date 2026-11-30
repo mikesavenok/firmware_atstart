@@ -1,7 +1,7 @@
-#include "algorithm/gvl_retain.h"
+#include "algorithm/retain.h"
 
 /* Образец заводских настроек (хранится во FLASH, ОЗУ не занимает) */
-static const S_GvlRetain s_defaults = {
+static const S_Retain stRetainDefaults = {
     .version = 1u,
 
     .stDamperSupply = {
@@ -19,11 +19,11 @@ static const S_GvlRetain s_defaults = {
     },
 };
 
-/* Рабочая структура уставок в ОЗУ  */
-S_GvlRetain gvl_retain;
+/* Рабочая структура уставок в ОЗУ */
+S_Retain stRetain;
 
-/* Копирует только при прошивке платы */
-void GvlRetain_LoadDefaults(void)
+/* Копирует заводские настройки из FLASH в рабочую структуру ОЗУ */
+void Retain_LoadDefaults(void)
 {
-    gvl_retain = s_defaults;
+    stRetain = stRetainDefaults; /* Копирование всей структуры целиком */
 }

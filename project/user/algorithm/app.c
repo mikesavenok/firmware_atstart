@@ -1,5 +1,6 @@
 #include "algorithm/app.h"
-#include <string.h>
+#include "algorithm/retain.h"
+#include <string.h> /* Для системной функции memset */
 
 /* Привязать шину и карту, инициализировать все программы приложения */
 void App_Init(S_App *app, S_IoBus *io, S_ModbusMap *map)
@@ -13,7 +14,7 @@ void App_Init(S_App *app, S_IoBus *io, S_ModbusMap *map)
 
     /* Сохраняем ссылки на внешние слои: шину ввода-вывода и карту Modbus */
     app->io = io;
-    app->map = map;
+    app->map = map; 
 
     /* Инициализируем каждую из трёх программ цикла */
     PrgPlc_Init(&app->plc);
@@ -35,4 +36,5 @@ void App_Run(S_App *app)
     PrgModbus(app);
 
     app->cycle_count++;
+    app->cycle_count_u16 = (uint16_t)(app->cycle_count & 0xFFFFu); /* 16-битный счётчик для FC04 */
 }

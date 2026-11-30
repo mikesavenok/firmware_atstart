@@ -1,6 +1,6 @@
 #include "algorithm/program/prg_modbus.h"
 #include "algorithm/app.h"
-#include <string.h>
+#include <string.h> /* Для системной функции memset */
 
 /* Начальная инициализация переменных программы обмена по Modbus */
 void PrgModbus_Init(S_PrgModbus *prg)
@@ -10,10 +10,10 @@ void PrgModbus_Init(S_PrgModbus *prg)
         return;
     }
 
-    memset(prg, 0, sizeof(*prg)); /* Обнуляем всю память структуры prg в ОЗУ */
+    memset(prg, 0, sizeof(*prg)); /* Обнуляем структуру программы в ОЗУ */
 }
 
-/* Основной цикл обмена алгоритма с картой регистров (аналог PRG_ModbusTCP) */
+/* Основной цикл обмена алгоритма с таблицей Modbus (аналог PRG_ModbusTCP) */
 void PrgModbus(S_App *app)
 {
     if (app == NULL || app->map == NULL)
@@ -21,12 +21,12 @@ void PrgModbus(S_App *app)
         return;
     }
 
-    /* Команды и уставки от SCADA/панели -> переменные алгоритма */
+    /* 1. Забираем из таблицы Modbus изменения от SCADA/панели напрямую в stRetain и stApp */
     ModbusMap_ReadFromTable(app->map);
 
-    /* Результаты алгоритма -> регистры для SCADA/панели */
+    /* 2. Публикуем все актуальные данные из stRetain и stApp в таблицу Modbus */
     ModbusMap_WriteToTable(app->map);
 
-    /* Увеличиваем счётчик циклов для контроля работы программы в отладчике */
+    /* Счётчик циклов для контроля работы программы в отладчике */
     app->modbus.step_count++;
 }

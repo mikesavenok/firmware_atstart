@@ -3,11 +3,13 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "algorithm/fb/damper.h" /* Подключаем описание ФБ воздушной заслонки */
 
 struct S_App;
 
 typedef struct {
     uint32_t step_count; /* Счётчик циклов программы */
+    S_Damper fbDamperSupply; /* Экземпляр приточной воздушной заслонки */
 } S_PrgVentilation;
 
 void PrgVentilation_Init(S_PrgVentilation *prg);

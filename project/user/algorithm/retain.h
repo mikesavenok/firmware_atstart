@@ -1,5 +1,5 @@
-#ifndef USER_ALGORITHM_GVL_RETAIN_H_
-#define USER_ALGORITHM_GVL_RETAIN_H_
+#ifndef USER_ALGORITHM_RETAIN_H_
+#define USER_ALGORITHM_RETAIN_H_
 
 #include "algorithm/struct.h"
 #include <stdbool.h>
@@ -11,11 +11,11 @@ typedef struct {
 
     S_ParamDamper stDamperSupply;
     S_ParamDamper stDamperExhaust;
-} S_GvlRetain;
+} S_Retain;
 
-extern S_GvlRetain gvl_retain; /* Объявление переменной для остальных файлов. Создание в .c  */
+extern S_Retain stRetain; /* Объявление структуры уставок для остальных файлов */
 
 /* Сброс уставок на заводские значения по умолчанию */
-void GvlRetain_LoadDefaults(void);
+void Retain_LoadDefaults(void);
 
-#endif /* USER_ALGORITHM_GVL_RETAIN_H_ */
+#endif /* USER_ALGORITHM_RETAIN_H_ */

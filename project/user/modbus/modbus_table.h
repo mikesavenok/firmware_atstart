@@ -99,22 +99,22 @@ typedef struct {
     /* Счётчики для отладки (удобно смотреть в Live Watch). */
     uint32_t total_requests;   /* сколько PDU обработано */
     uint32_t exception_count;  /* сколько раз вернули ответ-исключение */
-} S_ModbusSlaveTable;
+} S_ModbusTable;
 
 /* Регистровые сегменты обязаны стоять на адресах, кратных 4: на них
    накладывается карта с полями float (modbus_map.h). Проверка на этапе
    компиляции, чтобы добавление поля в таблицу не сломало выравнивание. */
-_Static_assert(offsetof(S_ModbusSlaveTable, input_registers) % 4u == 0u,
+_Static_assert(offsetof(S_ModbusTable, input_registers) % 4u == 0u,
                "input_registers must be 4-byte aligned");
-_Static_assert(offsetof(S_ModbusSlaveTable, holding_registers) % 4u == 0u,
+_Static_assert(offsetof(S_ModbusTable, holding_registers) % 4u == 0u,
                "holding_registers must be 4-byte aligned");
 
 /* Обнулить таблицу и создать мьютекс. Вызывать до vTaskStartScheduler(). */
-void ModbusTable_Init(S_ModbusSlaveTable *table);
+void ModbusTable_Init(S_ModbusTable *table);
 
 /* Захватить/отпустить мьютекс. true = таблица захвачена, можно работать. */
-bool ModbusTable_Lock(S_ModbusSlaveTable *table);
-void ModbusTable_Unlock(S_ModbusSlaveTable *table);
+bool ModbusTable_Lock(S_ModbusTable *table);
+void ModbusTable_Unlock(S_ModbusTable *table);
 
 /*
  * Разобрать PDU запроса и собрать PDU ответа (без адреса и без CRC/MBAP).
@@ -127,7 +127,7 @@ void ModbusTable_Unlock(S_ModbusSlaveTable *table);
  * Возвращает длину PDU ответа или 0, если отвечать не нужно (битый запрос).
  * Функция сама берёт мьютекс таблицы на время работы.
  */
-uint16_t ModbusTable_ProcessPdu(S_ModbusSlaveTable *table,
+uint16_t ModbusTable_ProcessPdu(S_ModbusTable *table,
                                 const uint8_t *request, uint16_t request_len,
                                 uint8_t *response, uint16_t response_max);
 

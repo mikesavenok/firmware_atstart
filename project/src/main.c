@@ -48,6 +48,7 @@
 #include "modbus/modbus_tcp_slave.h"
 #include "iobus/io_board.h"
 #include "algorithm/app.h" /* Единое пространство приложения ПЛК (GVL + программы) */
+#include "algorithm/retain.h" /* Загрузка заводских энергонезависимых уставок */
 
 /* add user code end private includes */
 
@@ -71,7 +72,7 @@
 S_DiscreteControl stDiscreteControl; // структура дискретных каналов
 S_AnalogControl stAnalogControl; // структура аналогового канала
 S_ComPort stComPort1;           // физический порт RS-485 №1 (USART1 + DMA1, буферы и семафор)
-S_ModbusSlaveTable stModbusTable1;   // общая 4-сегментная таблица ПЛК (одна для RTU и TCP)
+S_ModbusTable stModbusTable1;   // общая 4-сегментная таблица ПЛК (одна для RTU и TCP)
 S_ModbusMap stModbusMap;             // карта переменных алгоритма: именованные поля поверх сегментов
 S_ModbusRtuSlave stModbusRtuSlave1;  // Modbus RTU Slave на порту №1
 S_ModbusTcpSlave stModbusTcpSlave1;  // Modbus TCP Slave на порту 502 (сокеты создаются в задаче)
@@ -252,9 +253,11 @@ int main(void)
    IoBus_ConfigureBase(&stIoBus, IO_BOARD_DI_COUNT, IO_BOARD_DO_COUNT,
                         IO_BOARD_AI_COUNT, IO_BOARD_AO_COUNT);
 
+   Retain_LoadDefaults(); // Загружаем заводские уставки в stRetain до публикации карты Modbus
+
    App_Init(&stApp, &stIoBus, &stModbusMap); // Инициализация приложения и привязка шины и карты
 
-   // Карта регистров уже проинициализирована выше (ModbusMap_Init)
+   ModbusMap_WriteToTable(&stModbusMap); // Публикуем заводские уставки из stRetain в таблицу и теневую копию до старта задач
 
    /* add user code end 2 */
 

@@ -11,7 +11,7 @@
 // 1. Инициализация
 // =========================================================================
 void ModbusRtuSlave_Init(S_ModbusRtuSlave *slave, S_ComPort *port,
-                         S_ModbusSlaveTable *table, uint8_t id)
+                         S_ModbusTable *table, uint8_t id)
 {
     // Как и в ModbusTable_Init(): без структуры работать не с чем
     if (slave == NULL) {

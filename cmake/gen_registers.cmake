@@ -21,8 +21,8 @@ set(CSV_HEADER "Функция;Адрес;Переменная в карте;Т�
 # UTF-8 BOM: без него Excel открывает файл в системной кодировке
 string(ASCII 239 187 191 BOM)
 
-# Шаблон одной строки X-списка: X(тип, имя, "описание")
-set(ENTRY_PATTERN "X\\(([A-Za-z0-9_]+)[ \t]*,[ \t]*([A-Za-z0-9_]+)[ \t]*,[ \t]*\"([^\"]*)\"\\)")
+# Шаблон одной строки X-списка: X(тип, имя, переменная_алгоритма, "описание")
+set(ENTRY_PATTERN "X\\(([A-Za-z0-9_]+)[ \t]*,[ \t]*([A-Za-z0-9_]+)[ \t]*,[ \t]*([A-Za-z0-9_.]+)[ \t]*,[ \t]*\"([^\"]*)\"\\)")
 
 foreach(var MODBUS_MAP_H MODBUS_TABLE_H MODBUS_MAP_C REGISTERS_CSV)
     if(NOT DEFINED ${var})
@@ -87,12 +87,12 @@ endfunction()
 # Разбор строк списка
 # -----------------------------------------------------------------------------
 
-# Части одной строки X(тип, имя, "описание").
-# Три одинаковых REGEX REPLACE вместо CMAKE_MATCH_1..3: читается проще.
+# Части одной строки X(тип, имя, переменная_алгоритма, "описание").
+# Берём тип (\1), короткое имя (\2) и описание (\4).
 function(gen_entry_parts entry out_type out_name out_desc)
     string(REGEX REPLACE "${ENTRY_PATTERN}" "\\1" c_type "${entry}")
     string(REGEX REPLACE "${ENTRY_PATTERN}" "\\2" c_name "${entry}")
-    string(REGEX REPLACE "${ENTRY_PATTERN}" "\\3" c_desc "${entry}")
+    string(REGEX REPLACE "${ENTRY_PATTERN}" "\\4" c_desc "${entry}")
 
     if(c_type STREQUAL "${entry}")
         message(FATAL_ERROR "gen_registers: не разобрана строка '${entry}'")

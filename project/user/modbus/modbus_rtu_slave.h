@@ -2,7 +2,7 @@
  * modbus_rtu_slave.h
  *
  * Слой Modbus RTU Slave: сетевой адрес, CRC16 и передача PDU в общую таблицу.
- * Работает поверх S_ComPort (обычно USART1) и S_ModbusSlaveTable.
+ * Работает поверх S_ComPort (обычно USART1) и S_ModbusTable.
  */
 
 #ifndef USER_MODBUS_MODBUS_RTU_SLAVE_H_
@@ -25,7 +25,7 @@ _Static_assert(MODBUS_RTU_MAX_FRAME <= COM_PORT_BUF_SIZE,
 typedef struct {
     uint8_t slave_id;                 /* сетевой адрес ПЛК (например, 1) */
     S_ComPort *port;                  /* указатель на физический порт */
-    S_ModbusSlaveTable *table;        /* указатель на общую таблицу данных */
+    S_ModbusTable *table;        /* указатель на общую таблицу данных */
 
     /* Готовый кадр ответа собираем здесь, чтобы не держать 256 байт на стеке задачи */
     uint8_t tx_frame[MODBUS_RTU_MAX_FRAME];
@@ -38,7 +38,7 @@ typedef struct {
 
 /* Привязать slave к порту и таблице. Вызывать после ComPort_Init() и ModbusTable_Init(). */
 void ModbusRtuSlave_Init(S_ModbusRtuSlave *slave, S_ComPort *port,
-                         S_ModbusSlaveTable *table, uint8_t id);
+                         S_ModbusTable *table, uint8_t id);
 
 /* Разобрать принятый кадр (адрес + PDU + CRC): если кадр адресован нам — отправить
    ответ, если широковещательный (адрес 0) — выполнить запись без ответа. */

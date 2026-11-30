@@ -54,12 +54,15 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     project/user/modbus/modbus_tcp_slave.c
     project/user/iobus/io_bus.c
     project/user/iobus/io_board.c
-    project/user/algorithm/gvl_retain.c
+    project/user/algorithm/retain.c
     project/user/algorithm/library/standard/timer.c
     project/user/algorithm/program/prg_plc.c
     project/user/algorithm/program/prg_ventilation.c
     project/user/algorithm/program/prg_modbus.c
     project/user/algorithm/app.c
+    project/user/algorithm/library/standard/trigger.c
+    project/user/algorithm/fb/damper.c
+    project/user/modbus/modbus_map_desc.c
     # Add user sources here
 )
 

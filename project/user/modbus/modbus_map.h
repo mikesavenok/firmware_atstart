@@ -1,6 +1,6 @@
 /*
  * modbus_map.h
- * Карта переменных алгоритма для обмена по Modbus (FC01–FC04, с адреса 0).
+ * Карта прямой привязки переменных алгоритма (stRetain, stApp) к Modbus (FC01–FC04, с адреса 0).
  */
 
 #ifndef USER_MODBUS_MODBUS_MAP_H_
@@ -11,47 +11,43 @@
 #include <stdint.h>
 
 // =========================================================================
-// Списки переменных: X(тип, имя, описание).
+// Списки привязки: X(тип, имя_тега, переменная_алгоритма, описание).
 // Новые переменные добавлять только в конец списка, чтобы не сдвигать адреса.
 // =========================================================================
 
-/* Holding Registers (FC03 / FC06 / FC10): уставки и команды от SCADA. */
+/* Holding Registers (FC03 / FC06 / FC10): уставки из stRetain */
 #define MODBUS_HOLDING_REAL_LIST(X) \
-    X(float, ai_pa3, "Аналоговый вход платы PA3") \
-    X(float, ao_pa4, "Аналоговый выход платы PA4")
+    X(float, reserve_real, stApp.reserve_real, "Резерв REAL (выравнивание 4 байта)")
 
 #define MODBUS_HOLDING_INT_LIST(X) \
-    X(uint16_t, ton_pt, "Уставка TON, мс") \
-    X(uint16_t, tof_pt, "Уставка TOF, мс") \
-    X(uint16_t, tp_pt, "Уставка TP, мс")
+    X(uint16_t, damper_sup_travel_sec, stRetain.stDamperSupply.uiTravelTimeSec, "Время хода прит. заслонки, сек") \
+    X(uint16_t, damper_sup_delay_sec,  stRetain.stDamperSupply.uiDelayStartSec, "Задержка пуска прит. заслонки, сек")
 
-/* Coils (FC01 / FC05 / FC0F): битовые команды от SCADA. */
+/* Coils (FC01 / FC05 / FC0F): битовые настройки и команды управления */
 #define MODBUS_COIL_LIST(X) \
-    X(uint8_t, ton_in, "Вход таймера TON") \
-    X(uint8_t, tof_in, "Вход таймера TOF") \
-    X(uint8_t, tp_in, "Вход таймера TP")
+    X(uint8_t, damper_sup_use_ls_open,  stRetain.stDamperSupply.xUseLsOpen,  "Исп. концевик откр. прит. заслонки") \
+    X(uint8_t, damper_sup_use_ls_close, stRetain.stDamperSupply.xUseLsClose, "Исп. концевик закр. прит. заслонки") \
+    X(uint8_t, damper_sup_remote_start, stApp.xRemoteStartDamperSupply,      "Дист. пуск прит. заслонки") \
+    X(uint8_t, damper_sup_reset_alarm,  stApp.xResetAlarmHmiSupply,          "Сброс аварий прит. заслонки")
 
-/* Input Registers (FC04): результаты алгоритма (только чтение). */
+/* Input Registers (FC04): показания и диагностика (только чтение) */
 #define MODBUS_INPUT_REAL_LIST(X) \
-    X(float, output, "Выход алгоритма")
+    X(float, reserve_in_real, stApp.reserve_real, "Резерв входного REAL")
 
 #define MODBUS_INPUT_INT_LIST(X) \
-    X(uint16_t, cycle_count, "Счётчик циклов ПЛК") \
-    X(uint16_t, ton_et, "Прошедшее время TON, мс") \
-    X(uint16_t, tof_et, "Прошедшее время TOF, мс") \
-    X(uint16_t, tp_et, "Прошедшее время TP, мс")
+    X(uint16_t, cycle_count, stApp.cycle_count_u16, "Счётчик циклов ПЛК")
 
-/* Discrete Inputs (FC02): битовые статусы алгоритма (только чтение). */
+/* Discrete Inputs (FC02): статусы и аварии (только чтение) */
 #define MODBUS_CONTACT_LIST(X) \
-    X(uint8_t, ton_q, "Выход таймера TON") \
-    X(uint8_t, tof_q, "Выход таймера TOF") \
-    X(uint8_t, tp_q, "Выход таймера TP")
+    X(uint8_t, damper_sup_start,       stApp.ventilation.fbDamperSupply.out_xStart,      "Команда открытия прит. заслонки") \
+    X(uint8_t, damper_sup_alarm_open,  stApp.ventilation.fbDamperSupply.out_xAlarmOpen,  "Авария: прит. заслонка не открыта") \
+    X(uint8_t, damper_sup_alarm_close, stApp.ventilation.fbDamperSupply.out_xAlarmClose, "Авария: прит. заслонка не закрыта")
 
 // =========================================================================
 // Структуры сегментов: сначала блок REAL (float), затем 16-битные поля
 // =========================================================================
 
-#define MODBUS_REG(type, name, desc) type name;
+#define MODBUS_REG(type, name, var, desc) type name;
 
 typedef struct {
     MODBUS_HOLDING_REAL_LIST(MODBUS_REG)
@@ -128,51 +124,28 @@ typedef enum {
 const S_ModbusRegDesc *ModbusMap_GetFields(E_ModbusFunction function, uint16_t *count);
 
 // =========================================================================
-// Экземпляр карты: привязка к таблице и рабочие переменные алгоритма
+// Экземпляр карты: только привязка к таблице и теневая копия (без дублей переменных)
 // =========================================================================
 
 typedef struct {
-    S_ModbusSlaveTable *table;
+    S_ModbusTable *table;
 
-    /* Теневая копия прошлого цикла (для отслеживания изменений со стороны SCADA/панели) */
-    S_ModbusHolding prev_holding; // копия сегмента FC03 для сравнения с таблицей
-    S_ModbusCoil    prev_coils; // копия сегмента FC01 для сравнения с таблицей
+    /* Теневая копия прошлого цикла (для поиска изменений со стороны SCADA/панели) */
+    S_ModbusHolding prev_holding; /* копия сегмента FC03 для сравнения с таблицей */
+    S_ModbusCoil    prev_coils;   /* копия сегмента FC01 для сравнения с таблицей */
 
-    /* Holding Registers (FC03 / FC06) */
-#define MODBUS_VAR_FC03(type, name, desc) type fc03_##name;
-    MODBUS_HOLDING_REAL_LIST(MODBUS_VAR_FC03)
-    MODBUS_HOLDING_INT_LIST(MODBUS_VAR_FC03)
-#undef MODBUS_VAR_FC03
-
-    /* Coils (FC01 / FC05) */
-#define MODBUS_VAR_FC01(type, name, desc) bool fc01_##name;
-    MODBUS_COIL_LIST(MODBUS_VAR_FC01)
-#undef MODBUS_VAR_FC01
-
-    /* Input Registers (FC04) */
-#define MODBUS_VAR_FC04(type, name, desc) type fc04_##name;
-    MODBUS_INPUT_REAL_LIST(MODBUS_VAR_FC04)
-    MODBUS_INPUT_INT_LIST(MODBUS_VAR_FC04)
-#undef MODBUS_VAR_FC04
-
-    /* Discrete Inputs (FC02) */
-#define MODBUS_VAR_FC02(type, name, desc) bool fc02_##name;
-    MODBUS_CONTACT_LIST(MODBUS_VAR_FC02)
-#undef MODBUS_VAR_FC02
-
-    /* Счётчики диагностики (для Live Watch) */
-    uint32_t cycle_count;
+    /* Счётчик диагностики (для Live Watch) */
     uint32_t apply_count;
 } S_ModbusMap;
 
-/* Привязать таблицу к карте, обнулить переменные и записать тестовый маркер. */
-void ModbusMap_Init(S_ModbusMap *map, S_ModbusSlaveTable *table);
+/* Привязать таблицу к карте и обнулить теневую копию. */
+void ModbusMap_Init(S_ModbusMap *map, S_ModbusTable *table);
 
-/* Функция сравнивает текущие значения в таблице Modbus с теневой копией (prev_holding и prev_coils)
- и переносит в переменные fc03_* и fc01_* только те поля, которые изменились со стороны SCADA или панели. */
+/* Прочитать из таблицы Modbus в переменные алгоритма только те значения,
+   которые изменились со стороны SCADA/панели с прошлого цикла. */
 void ModbusMap_ReadFromTable(S_ModbusMap *map);
 
-/* Записать все актуальные значения (fc01_*..fc04_*) из карты в таблицу Modbus
+/* Записать все актуальные значения из переменных алгоритма в таблицу Modbus
    и обновить теневую копию prev_holding / prev_coils. */
 void ModbusMap_WriteToTable(S_ModbusMap *map);
 

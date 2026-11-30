@@ -5,50 +5,51 @@
 
 **Cline: начинай с раздела «Где остановились».**
 
-## Где остановились (30.11.2026: приложение ПЛК разложено под CODESYS в `project/user/algorithm/` — `S_App` (`app.h/.c`) держит ссылки на шину и карту и три программы `PrgPlc` → `PrgVentilation` → `PrgModbus`, которые `App_Run` вызывает подряд; обмен с картой (`ModbusMap_ReadFromTable`/`WriteToTable`) перенесён внутрь `PrgModbus`; `codesys_task` (10 мс, приоритет 3) только крутит `App_Run`, iobus вынесен в отдельную задачу 5 мс (приоритет 1) под мьютексом `IoBus_Lock`, Modbus RTU/TCP — приоритет 2; карта регистров получила теневую копию `prev_holding`/`prev_coils`: `ReadFromTable` переносит в карту только то, что изменила сеть, `WriteToTable` при слиянии не затирает команды SCADA, пришедшие во время цикла. Библиотечные таймеры `fbTon`/`fbTof`/`fbTp` пока никем не вызываются — их возврат в `prg_ventilation` следующий этап. Ранее 28.11.2026: проект был разложен под CODESYS — `project/user/plc/` с `algorithm/` (GVL, структуры, программы) и `library/standard/` (библиотека МЭК), добавлены `gvl_retain` (заводские уставки в `const`) и `S_ParamDamper`; `doc/registers.csv` печатается без столбца «Переменная в программе» (5 столбцов). До этого (24.11.2026): карта регистров на X-списках — `X(тип, имя, описание)`, из неё компилятор строит поля сегмента, `fcNN_*`, копирование в `Apply`/`Publish` и дескрипторы, тест-значение в регистре 511; образ процесса iobus `slot[0..15]`; карта для SCADA — 4 буфера по модели `fbModbusTCPSlave`, каждый с адреса 0; регистровые сегменты до 512; iobus в Modbus не отдаётся; Modbus TCP на 502 — до трёх клиентов, RTU + защита приёмника USART1, каркасы KBus/RTU Master, регенерация WorkBench от 18.11)
+## Где остановились (30.11.2026: слой Modbus переделан на прямую привязку — X-списки `X(тип, имя_тега, переменная_алгоритма, описание)` в `modbus_map.h` связывают сегменты сетевой таблицы `S_ModbusTable` напрямую с полями `stRetain`/`stApp`, дублей `fcNN_*` больше нет, дескрипторы карты вынесены в `modbus_map_desc.c`; единый слой уставок `S_Retain` (`retain.h/.c` — `stRetain`, `Retain_LoadDefaults()`), который публикуется в таблицу в `main.c` до старта задач; первый живой ФБ — `fb/damper` (`S_Damper` + `fbRs`/`fbTon`), подключён в `PrgVentilation` и проверен в Modbus Poll. Логика ФБ переносится из проверенного проекта CODESYS один в один, без «улучшений» — см. строку «Правило переноса ФБ» и раздел правил. Ранее 30.11.2026: приложение ПЛК разложено под CODESYS в `project/user/algorithm/` — `S_App` (`app.h/.c`) держит ссылки на шину и карту и три программы `PrgPlc` → `PrgVentilation` → `PrgModbus`, которые `App_Run` вызывает подряд; обмен с картой (`ModbusMap_ReadFromTable`/`WriteToTable`) перенесён внутрь `PrgModbus`; `codesys_task` (10 мс, приоритет 3) только крутит `App_Run`, iobus вынесен в отдельную задачу 5 мс (приоритет 1) под мьютексом `IoBus_Lock`, Modbus RTU/TCP — приоритет 2; карта регистров получила теневую копию `prev_holding`/`prev_coils`: `ReadFromTable` переносит в карту только то, что изменила сеть, `WriteToTable` при слиянии не затирает команды SCADA, пришедшие во время цикла. Ранее 28.11.2026: проект был разложен под CODESYS — `project/user/plc/` с `algorithm/` (GVL, структуры, программы) и `library/standard/` (библиотека МЭК), добавлены `gvl_retain` (заводские уставки в `const`) и `S_ParamDamper`; `doc/registers.csv` печатается без столбца «Переменная в программе» (5 столбцов). Этапы 24.11.2026 и ранее (карта на X-списках, тест-значение в регистре 511, образ процесса iobus `slot[0..15]`, карта SCADA из 4 буферов с адреса 0, Modbus TCP на три клиента, защита приёмника USART1, регенерация WorkBench от 18.11) — в `git log`.
 
 | Что | Состояние |
 |---|---|
-| Сборка | OK, `build/Debug`, 0 ошибок, 0 предупреждений, FLASH 95596 B, RAM 124312 B (прошивка — см. `BUILD_FLASH.md`); `-Wunused-parameter` в сгенерированных `wk_emac.c`/`wk_lwip.c`/`ethernetif.c` были и раньше |
+| Сборка | OK, `build/Debug`, 0 ошибок, 0 предупреждений, FLASH 96148 B, RAM 124384 B (прошивка — см. `BUILD_FLASH.md`); `-Wunused-parameter` в сгенерированных `wk_emac.c`/`wk_lwip.c`/`ethernetif.c` были и раньше |
 | Перегенерация WorkBench | Выполнена: ADC1 = 6 каналов, DI = PE7..PE14 (pull-down), DO = PD12 + PG2..PG8, LED = PD13..PD15, USART3 = PB10/PB11/PB14, FreeRTOS heap 64 КБ, `wk_clkout1_init()` |
 | Ethernet (EMAC + LwIP + DM9162) | Проверено на железе: Up/100 Mbps, `ping 192.168.30.239` 4/4, порт 502 отвечает. Автовосстановление после обрыва кабеля: `eth_link_thread` (`wk_lwip.c`, 500 мс) → `ethernetif_update_config()` → `wk_eth_emac_restart()` (`ethernetif.c`, user-блок): `emac_stop()`, снятие `RBU/TBU/RPS/TPS/NIS/AIS`, переустановка адресов дескрипторов TX/RX, перевзвод RX-прерываний, `emac_start()`. `emac_dma_software_reset_set()` не использовать — он обнуляет `DMA_BMR` из `wk_emac_init()`. Счётчики: `wk_eth_link_up_count`, `wk_eth_link_down_count`, `wk_eth_emac_restarts`. Проверено с Modbus Poll (19.11.2026): после обрыва кабеля и после пропадания/возврата питания платы TCP-опрос возобновляется без перезагрузки и без ручного переподключения клиента |
 | Modbus RTU (USART1, slave 1) | Слои переписаны (`port/com_port` → `modbus/modbus_rtu_slave` → `modbus/modbus_table`); раньше работало: `01 03 00 00 00 01 84 0A` → `01 03 02 04 D2 3A D9`. Приёмник USART1 защищён от залипания по флагам ошибок UART (см. «Что важно помнить»): Reset платы в середине посылки больше не убивает приём до следующей перезагрузки. Проверено на железе (19.11.2026, прошивка + чтение регистров через OpenOCD): `USART1_CTRL3 = 0x40C1` (`errien`/`dmaren`/`dmaten`/`rs485en` = 1), `USART1_CTRL1 = 0x201C` (`uen`/`ren`/`ten`/`idleien` = 1), `USART1_STS = 0x00C0` (только `tdc`/`tdbe`, флагов ошибок нет), `stComPort1.rx_errors = 0`, `rx_dropped = 0`; Modbus TCP регресс 60/60. Осталось проверить на стенде Reset платы во время опроса в Modbus Poll (115200 8N1, slave 1) — приём должен восстановиться сам, `rx_errors` растёт |
 | USART2 / USART3 (RS-485) | Настроены, на железе не проверялись |
 | Таблица Modbus | 4 сегмента: `coils` 0..1967, `discrete_inputs` 0..1999, `input_registers` 0..511, `holding_registers` 0..511; общая для RTU и TCP, мьютекс внутри. Регистровые сегменты больше одного пакета — SCADA читает блоками по 125 с адреса 0 |
-| Карта регистров | `project/user/modbus/modbus_map.h/.c`: все переменные объявлены X-списками (`X(тип, имя, описание)`, по списку на сегмент и тип) — из одной строки компилятор строит поле структуры сегмента, копирование в `ReadFromTable`/`WriteToTable` и строку таблицы дескрипторов (`ModbusMap_GetFields`, адрес через `offsetof`). Обмен с сегментами — `memcpy` под мьютексом (union'ов и `reserve[]` нет, за размером следит `_Static_assert`). Поля называются `fc<NN>_<имя>`: FC01 — coils, FC02 — discrete inputs, FC03 — holding, FC04 — input. `ModbusMap_ReadFromTable()` — регистры SCADA → поля карты (переносится только то, что изменилось в таблице относительно теневой копии `prev_holding`/`prev_coils`), `ModbusMap_WriteToTable()` — поля карты → регистры: под мьютексом таблицы сегменты FC03/FC01 перечитываются, и поле, изменённое сетью за время цикла, забирается в карту, а не перезаписывается (команда панели не теряется). Состав — только тест таймеров (`ton`/`tof`/`tp`: вход, уставка, выход, `ET`) и аналоговые вход/выход платы (`ai_pa3`, `ao_pa4`), `output`/`cycle_count` — заделы под алгоритм. Полная карта адресов — `doc/registers.csv` (UTF-8 с BOM, разделитель «;», открывается в Excel; 5 столбцов: функция, адрес, переменная в карте, тип, описание) — генерируется при сборке (`cmake/gen_registers.cmake`, чистый CMake, без Python) |
+| Карта регистров (прямая привязка) | `project/user/modbus/modbus_map.h`: по списку на сегмент и тип, строка — `X(тип, имя_тега, переменная_алгоритма, описание)`. Из одной строки компилятор строит поле структуры сегмента, обращение в `ReadFromTable`/`WriteToTable` и строку дескриптора (адрес через `offsetof`), поэтому сетевая таблица и переменная алгоритма физически не могут разойтись. Дублей `fcNN_*` нет: в списках стоят сами `stRetain.*` (уставки) и `stApp.*` (команды и статусы). Дескрипторы — `modbus_map_desc.c` (`ModbusMap_GetFields`, вне цикла реального времени). Обмен с сегментами — `memcpy` под мьютексом (union'ов и `reserve[]` нет, за размером следит `_Static_assert`). `ModbusMap_ReadFromTable()` — регистры SCADA → поля карты (переносится только то, что изменилось в таблице относительно теневой копии `prev_holding`/`prev_coils`), `ModbusMap_WriteToTable()` — поля карты → регистры: под мьютексом таблицы сегменты FC03/FC01 перечитываются, и поле, изменённое сетью за время цикла, забирается в карту, а не перезаписывается (команда панели не теряется). Состав (30.11.2026): FC01 — два бита настроек и две команды приточной заслонки, FC02 — `out_xStart` заслонки, `out_xAlarmOpen`, `out_xAlarmClose`, FC03 — `reserve_real` (выравнивание блока REAL) + время хода и задержка пуска заслонки, FC04 — `reserve_in_real` + `cycle_count`. Полная карта адресов — `doc/registers.csv` (UTF-8 с BOM, разделитель «;», открывается в Excel; 5 столбцов: функция, адрес, переменная в карте, тип, описание) — генерируется при сборке (`cmake/gen_registers.cmake`, чистый CMake, без Python) |
 | Шина iobus и Modbus | Намеренно разделены: у iobus своя адресация (слот + тип канала + номер), в Modbus попадают только переменные алгоритма, поэтому замена/добавление модуля не сдвигает адреса для SCADA |
 | Тест-значение | регистр хранения 511 = 1234, пишет `ModbusMap_Init()` (`MODBUS_MAP_TEST_ADDR` = последний регистр сегмента; Modbus Poll: 03, адрес 511, quantity 1) |
 | Образ процесса iobus | `project/user/iobus/io_bus.h/.c`: `S_IoBus` = `slots[0..15]` (`KIOS_SLOTS_MAX` 16). `slot[0]` — бортовые каналы платы (`IoBus_ConfigureBase`; исполнение платы без бортовых IO — четыре нуля, код тот же), `slot[1..15]` — модули RS-485 (номер слота = адрес на шине, адрес 0 на линии не используется). Направления названы глазами программы: `in_di/in_ai` — прочитано с железа, `out_do/out_ao` — выдано в железо. Цикл: `IoBus_UpdateInputs` → `IoBus_WriteOutputs` (обмен слотами 1..15 — заготовка `IoBus_Poll`, `stIoBus.port == NULL`). Мьютекс `bus->mutex` создаётся в `IoBus_Init`, работа со слотом 0 идёт под `IoBus_Lock`/`IoBus_Unlock`, опрос RS-485 — вне мьютекса, чтобы ожидание ответа не тормозило цикл ПЛК |
 | Бортовые каналы = `slot[0]` | `project/user/iobus/io_board.h/.c`: пины платы ↔ каналы слота. DI1..DI8 (PE7..PE14) → `in_di[0..7]`, ADC1 (6 каналов) → `in_ai[0..5]` (код 0..4095), `out_do[0..7]` → DO1..DO8 (PD12, PG2..PG8), `out_ao[0]` → ЦАП PA4. Драйверы ножек прежние: `Discrete_Control_Process()`/`Analog_Control_Process()` вызываются отсюда, а не из задачи напрямую |
 | Modbus TCP Server (порт 502) | `project/user/modbus/modbus_tcp_slave.c`, пул из трёх задач `modbus_tcp0..2` (512 слов, приоритет 2, константа `MODBUS_TCP_MAX_CLIENTS`): один listen-сокет, каждая задача спит в `netconn_accept()` и обслуживает своего клиента; разбор потока MBAP и ответ на той же `stModbusTable1`; проверено на железе (`00 01 00 00 00 06 01 03 00 00 00 0A` → 20 байт данных). Idle-таймаут клиента 10 с (`MODBUS_TCP_IDLE_TIMEOUT_MS`), при `ERR_TIMEOUT` и упавшем линке сокет освобождается сразу, чтобы SCADA переподключилась после возврата кабеля без ожидания таймаута. Проверено с Modbus Poll: при обрыве кабеля цикл опроса продолжается после восстановления линка, при пропадании питания платы клиент переподключается сам (TCP-сессия рвётся, `netconn_accept` принимает новую). Многоклиентность проверена на железе (PowerShell-тест, три `TcpClient`): 60 из 60 запросов FC03 при трёх одновременных подключениях, 4-й клиент ждёт в accept-очереди (backlog = `MODBUS_TCP_MAX_CLIENTS`) и получает ответ, как только освобождается слот. Диагностика в Live Watch: `accept_count` (растёт — accept работает), `accepted_errors` + `last_accept_err` (ERR_MEM = кончились пулы), `clients[n].total_requests` (растёт — кадры разбираются в слоте n), `client_close_count` + `clients[n].last_recv_err`/`last_write_err` (почему закрыт клиент) |
-| Приложение `S_App` (PRG_Main) | `project/user/algorithm/app.h/.c`: VAR — `S_IoBus *io`, `S_ModbusMap *map` (VAR_IN_OUT), глобальные флаги (задел GVL: `xRemoteStartDamperSupply`, `xRemoteStartDamperExhaust`, `xResetAlarmHmiSupply`) и экземпляры трёх программ (`plc`, `ventilation`, `modbus`). `App_Init` привязывает шину и карту, `App_Run` вызывает `PrgPlc` → `PrgVentilation` → `PrgModbus` (порядок как список PRG в конфигурации задачи CODESYS). Экземпляр — `stApp` в `main.c` |
-| Программы цикла | `algorithm/program/`: `prg_plc` (`xStart`, `step_count` — задел), `prg_ventilation` (пустая — таймеры и заслонка следующий этап), `prg_modbus` (обмен картой: `ModbusMap_ReadFromTable` → `ModbusMap_WriteToTable`, `step_count`). Каждая — `S_<Имя>` + `<Имя>_Init`/`<Имя>`, первый аргумент `S_App *` |
-| Структура PLC (стиль CODESYS) | `project/user/algorithm/`: `app.h/.c`, `struct.h`, `gvl_constant.h`, `gvl_retain.h/.c`, `program/` (три `prg_*`), `library/standard/timer.*`, пустой `fb/` под FunctionalBlocks. Соответствие проекту CODESYS — раздел «Целевая структура (как в CODESYS)». Include — от `project/user`: `#include "algorithm/program/prg_plc.h"` |
-| Библиотека таймеров | `algorithm/library/standard/timer.h/.c`: `S_Ton`/`S_Tof`/`S_Tp` + `fbTon`/`fbTof`/`fbTp` (сейчас никем не вызываются — регистры `ton_*`/`tof_*`/`tp_*` в карте стоят в нуле), вызов раз в цикл задачи; время — `xTaskGetTickCount()` × `portTICK_PERIOD_MS`, точность равна периоду вызывающей задачи, поэтому у TON/TOF/TP (и у всех ФБ) должен быть один и тот же цикл |
-| GVL retain | `algorithm/gvl_retain.h/.c`: `S_GvlRetain` (version, crc, `S_ParamDamper` приточной и вытяжной заслонки: концевики, время хода, задержка пуска). Заводские значения — `static const s_defaults` (FLASH, ОЗУ не занимает), `GvlRetain_LoadDefaults()` копирует их в рабочую `gvl_retain`. Сохранение в FLASH — следующий этап |
+| Приложение `S_App` (PRG_Main) | `project/user/algorithm/app.h/.c`: VAR — `S_IoBus *io`, `S_ModbusMap *map` (VAR_IN_OUT), глобальные флаги (задел GVL: `xRemoteStartDamperSupply`, `xRemoteStartDamperExhaust`, `xResetAlarmHmiSupply`) и экземпляры трёх программ (`plc`, `ventilation`, `modbus`). `App_Init` привязывает шину и карту, `App_Run` вызывает `PrgPlc` → `PrgVentilation` → `PrgModbus` (порядок как список PRG в конфигурации задачи CODESYS). Экземпляр — `stApp` в `main.c`. `cycle_count` и `cycle_count_u16` считаются в конце `App_Run` (в FC04 публикуется `cycle_count_u16`), отдельного счётчика в `S_ModbusMap` нет |
+| Программы цикла | `algorithm/program/`: `prg_plc` (`xStart`, `step_count` — задел), `prg_ventilation` (экземпляр `fbDamperSupply`: `in_xRemoteStart`/`in_xResetAlarm` пробрасываются из `S_App`, затем `fbDamper`), `prg_modbus` (только обмен картой: `ModbusMap_ReadFromTable` → `ModbusMap_WriteToTable`, `step_count`). Каждая — `S_<Имя>` + `<Имя>_Init`/`<Имя>`, первый аргумент `S_App *` |
+| Структура PLC (стиль CODESYS) | `project/user/algorithm/`: `app.h/.c`, `struct.h`, `retain.h/.c`, `fb/damper.*`, `library/standard/timer.*` и `trigger.*`, `program/` (три `prg_*`). Соответствие проекту CODESYS — раздел «Целевая структура (как в CODESYS)». Include — от `project/user`: `#include "algorithm/program/prg_plc.h"` |
+| Библиотека таймеров | `algorithm/library/standard/timer.h/.c`: `S_Ton`/`S_Tof`/`S_Tp` + `fbTon`/`fbTof`/`fbTp`; вызываются из ФБ (`fbDamper` — три `fbTon`), своего цикла не имеют — шаг раз в цикл задачи; время — `xTaskGetTickCount()` × `portTICK_PERIOD_MS`, точность равна периоду вызывающей задачи, поэтому у TON/TOF/TP (и у всех ФБ) должен быть один и тот же цикл |
+| Единый слой уставок (GVL_Retain) | `algorithm/retain.h/.c`: `S_Retain` (`version`, `crc`, `S_ParamDamper` приточной и вытяжной заслонки), рабочая структура `stRetain` — единственный достоверный источник уставок: на неё смотрят и карта Modbus (X-списки), и ФБ (`fbDamper_Init(..., &stRetain.stDamperSupply)`). Заводские значения — `static const stRetainDefaults` (FLASH, ОЗУ не занимает), `Retain_LoadDefaults()` копирует образ в ОЗУ и вызывается в `main.c` до `App_Init` и до `ModbusMap_WriteToTable` — таблица и теневая копия стартуют с заводскими значениями. Сохранение во FLASH — следующий этап |
+| Правило переноса ФБ | Логика ФБ в `algorithm/fb/` — дубликат проверенного проекта CODESYS один в один, без «улучшений» и переделок поведения (пример: в `fbDamper` авария «не открыта» фиксируется `fbRs`, а «не закрыта» — только `fbTon`, как в оригинальном FBD; менять нельзя). Портируется структура цепей, таймеры, триггеры и уставки; допускается только механическая замена конструкций МЭК на наши `S_*`/`fb*` |
 | Задачи FreeRTOS | `codesys_task` — 10 мс (`vTaskDelayUntil`), приоритет 3: `App_Run(&stApp)`. `iobus_task` — 5 мс, приоритет 1: `IoBus_UpdateInputs` → `IoBus_WriteOutputs` (борт под `IoBus_Lock`, RS-485 вне мьютекса). `modbus_task` (RTU) — приоритет 2: семафор приёма, по таймауту `APP_MODBUS_RTU_WAIT_MS` — сторож `ComPort_ReArm`. `modbus_tcp0..2` — приоритет 2: по клиенту на слот. Мьютексы не вложены: `IoBus_Lock` и `ModbusTable_Lock` берутся каждый в своём слое |
 | Каркасы Modbus RTU Master, шина расширения | Заготовки без экземпляров (код вырезается `--gc-sections`): `modbus_rtu_master`, `IoBus_Scan`/`IoBus_Poll`. Выходы модулей расширения уходят в шину кадром «выходы + входы» в начале следующего цикла (RS-485 полудуплексная): задержка один цикл |
 | Защита стека задач | `configCHECK_FOR_STACK_OVERFLOW = 2` + `vApplicationStackOverflowHook()`; виновная задача — в `xStackOverflowTask` |
 
 Следующий этап:
-1. `prg_ventilation` — вернуть тест таймеров (вызовы `fbTon`/`fbTof`/`fbTp` из удалённого
-   `pls_prg`: `fc01_*_in`, `fc03_*_pt` → `fc02_*_q`, `fc04_*_et`), затем заслонку
-   `S_ParamDamper` (TP + DI/DO слота 0) в `algorithm/fb/damper.h/.c`.
-2. `algorithm/fb/` — каркасы остальных ФБ: DailyTimer, ExhaustUnit, Fan, Fan_origin,
-   Heater, Pump, Pump_origin, SafetyManager, Season, StandbyManager, SupplyUnit,
-   WeeklyTimer (`S_<Имя>` + `<Имя>_Init`/`<Имя>_Process`).
-3. `gvl.h/.c` — экземпляры ФБ (`fdDamper`, `fdFan`, …) и рабочие переменные;
-   `gvl_constant.h` — константы проекта.
-4. `struct.h` — остальные `S_Param*` (Fan, Heater, Pid, Pump, Season, Standby) и
-   структуры регистров `S_HoldingReg`, `S_HoldingRegisters`, `S_InputRegisters`.
-5. `gvl_retain` во FLASH: запись по явной команде SCADA с `crc`/`version`, загрузка
-   при старте, `GvlRetain_LoadDefaults()` — только для пустой/битой области.
-6. Проверка таймеров на железе (Modbus Poll, TCP 192.168.30.239:502 или RTU
-   115200 8N1 slave 1): `FC05` адрес 0 (`ton_in`) при `FC03` адрес 4 (`ton_pt`) = 2000 →
-   `FC02` адрес 0 = 1, `FC04` адрес 3 растёт до 2000; снять бит — оба в 0. TOF:
-   `FC03` адрес 5 = 3000, `FC05` адрес 1 → `FC02` адрес 1 держится 3 с после снятия
-   входа. TP: `FC03` адрес 6 = 1000, фронт `FC05` адрес 2 → `FC02` адрес 2 = 1 ровно
-   1 с. `FC04` адрес 2 (`cycle_count`) считает циклы 10 мс.
+1. `algorithm/fb/` — остальные ФБ строго по оригиналу CODESYS (DailyTimer, ExhaustUnit,
+   Fan, Fan_origin, Heater, Pump, Pump_origin, SafetyManager, Season, StandbyManager,
+   SupplyUnit, WeeklyTimer): `S_<Имя>` + `fb<Имя>_Init`/`fb<Имя>`, входы `in_*`,
+   выходы `out_*`, внутренние функции — `static` в `snake_case`.
+2. Проводка заслонки: `in_xLsOpen`/`in_xLsClose` из `slot[0]`, `in_xStandbyGeneral` из
+   StandbyManager, `in_xPreheat` из Heater, `out_xStart` → DO слота 0. Пока концевики и
+   режимы не привязаны, их можно имитировать только в Live Watch.
+3. `struct.h`/`retain.c` — остальные `S_Param*` (Fan, Heater, Pid, Pump, Season, Standby)
+   и структуры регистров `S_HoldingReg`, `S_HoldingRegisters`, `S_InputRegisters`.
+4. Сохранение `stRetain` во FLASH: запись по явной команде SCADA с `crc`/`version`,
+   загрузка при старте, `Retain_LoadDefaults()` — только для пустой/битой области.
+5. Проверка заслонки на железе (Modbus Poll, TCP 192.168.30.239:502 или RTU 115200 8N1
+   slave 1): `FC05` адрес 2 (дист. пуск) → `FC02` адрес 0 = 1 через `FC03` адрес 3
+   (задержка пуска) секунд; при `FC01` адрес 0 = 1 и `FC03` адрес 2 = 5 без концевика
+   `FC02` адрес 1 = 1 через 5 с (авария фиксируется), снятие `FC01` адрес 3 (сброс) её
+   гасит; `FC02` адрес 2 (не закрыта) не фиксируется — как в оригинальном FBD;
+   `FC04` адрес 2 (`cycle_count`) считает циклы 10 мс.
+6. `gvl.h/.c` — экземпляры ФБ и рабочие переменные, если начнут расти вне `S_App`.
 7. Шина модулей расширения: порт USART2 (`S_ComPort`) в `IoBus_Init`, затем
    `IoBus_Scan` (паспорта модулей → `slot[1..15]`) и `IoBus_Poll` (кадр «выходы +
    входы»). После — ПИ-регулятор в `prg_ventilation`, RTU Master, KBus.
@@ -65,37 +66,44 @@ Modbus TCP с тремя одновременными клиентами гот�
 project/user/algorithm/
     app.h/.c                PRG_Main: S_App (VAR_IN_OUT шины и карты, GVL-флаги, три PRG)
     struct.h                Struct: S_ParamDamper
-    gvl_constant.h          GVL_Constant
-    gvl_retain.h/.c         GVL_Retain: заводские уставки в const (FLASH)
-    fb/                     FunctionalBlocks (пусто — следующий этап)
+    retain.h/.c             GVL_Retain: stRetain + образец stRetainDefaults (FLASH)
+    fb/
+        damper.h/.c         fbDamper: S_Damper (3× fbTon + fbRs, уставки S_ParamDamper)
     library/standard/
         timer.h/.c          библиотека МЭК: S_Ton/S_Tof/S_Tp + fbTon/fbTof/fbTp
+        trigger.h/.c        S_Rs + fbRs (RS с приоритетом сброса)
     program/
         prg_plc.h/.c        PRG_PLC (задел: xStart, step_count)
-        prg_ventilation.h/.c PRG_Ventilation (задел)
+        prg_ventilation.h/.c PRG_Ventilation (экземпляр fbDamperSupply)
         prg_modbus.h/.c     PRG_ModbusTCP (обмен картой)
 ```
 
 | CODESYS | У нас |
 |---|---|
-| FunctionalBlocks: DailyTimer, Damper, ExhaustUnit, Fan, Fan_origin, Heater, Pump, Pump_origin, SafetyManager, Season, StandbyManager, SupplyUnit, WeeklyTimer | `algorithm/fb/<имя>.h/.c` — `S_<Имя>` + `<Имя>_Init`/`<Имя>_Process` (каталог пуст) |
+| FunctionalBlocks: DailyTimer, Damper, ExhaustUnit, Fan, Fan_origin, Heater, Pump, Pump_origin, SafetyManager, Season, StandbyManager, SupplyUnit, WeeklyTimer | `algorithm/fb/<имя>.h/.c` — `S_<Имя>` + `fb<Имя>_Init`/`fb<Имя>`; готов `Damper` (`fb/damper.*`), остальные — следующий этап. Логика — точный дубликат CODESYS |
 | Programs: PRG_Main, PRG_ModbusTCP, PRG_Ventilation | `algorithm/app.*` (PRG_Main), `algorithm/program/prg_modbus.*` (обмен картой), `algorithm/program/prg_ventilation.*`, `algorithm/program/prg_plc.*`; переменные карты — `modbus/modbus_map.*` |
 | Struct: S_HoldingReg, S_HoldingRegisters, S_InputRegisters, S_ParamDamper, S_ParamFan, S_ParamHeater, S_ParamPid, S_ParamPump, S_ParamSeason, S_ParamStandby | `algorithm/struct.h` (сейчас только `S_ParamDamper`) |
-| GVL, GVL_Constant, GVL_Retain | `S_App` в `algorithm/app.h` (GVL-флаги), `algorithm/gvl_constant.h`, `algorithm/gvl_retain.h/.c` |
+| GVL, GVL_Constant, GVL_Retain | `S_App` в `algorithm/app.h` (GVL-флаги и `cycle_count`), `algorithm/retain.h/.c` (`S_Retain`, `stRetain`); отдельного файла констант нет — константы добавлять по мере появления |
 | Task configuration | задачи в `project/src/freertos_app.c`: `codesys_task` (10 мс → `App_Run`), `iobus_task` (5 мс), `modbus_task`/`modbus_tcp0..2`; отдельного `task_10ms.h/.c` нет |
 
-Текущий срез (30.11.2026): `App_Run` = `PrgPlc` → `PrgVentilation` → `PrgModbus`.
-`PrgPlc` и `PrgVentilation` пока только считают `step_count`; реальная работа — обмен
-картой в `PrgModbus` (`ReadFromTable` переносит изменённое сетью, `WriteToTable`
-публикует FC01..FC04 и обновляет теневую копию). Библиотечные таймеры в сборке, но
-никем не вызываются. Обмен картой стоит в конце цикла — команда панели, принятая в
+Текущий срез (30.11.2026): `App_Run` = `PrgPlc` → `PrgVentilation` → `PrgModbus`, в конце
+считаются `cycle_count`/`cycle_count_u16`. `PrgPlc` пока только считает `step_count`,
+`PrgVentilation` крутит `fbDamperSupply`, `PrgModbus` — единственное место обмена с картой
+(`ReadFromTable` переносит изменённое сетью, `WriteToTable` публикует FC01..FC04 и
+обновляет теневую копию). Обмен картой стоит в конце цикла — команда панели, принятая в
 текущем цикле, видна алгоритму на следующем (как PRG_ModbusTCP последней в списке).
 
 Правила, чтобы новый код не пришлось переделывать:
-* FB/PRG = `S_<Имя>` с VAR + `<Имя>_Init`/`<Имя>_Process`, первый аргумент — указатель
-  на свою структуру (VAR_IN_OUT), внутренние функции — `static` в `snake_case`;
-* поля структур: `in_*` — VAR_INPUT, `out_*` — VAR_OUTPUT; переменные карты —
-  `fc<NN>_<имя>` и объявляются только в X-списках `modbus_map.h`;
+* FB = `S_<Имя>` + `fb<Имя>_Init`/`fb<Имя>` (вызов как в CODESYS —
+  `fbDamper(&app->ventilation.fbDamperSupply);`), PRG = `S_<Имя>` + `<Имя>_Init`/`<Имя>`;
+  первый аргумент — указатель на свою структуру (VAR_IN_OUT), внутренние функции —
+  `static` в `snake_case`;
+* **логика ФБ — точный дубликат проверенного проекта CODESYS**: цепи, таймеры, фиксация
+  аварий и уставки не меняются и не «улучшаются»; допустима только механическая замена
+  конструкций МЭК на наши `S_*`/`fb*`, расхождение сначала правится в CODESYS;
+* поля структур: `in_*` — VAR_INPUT, `out_*` — VAR_OUTPUT; переменные карты объявляются
+  только в X-списках `modbus_map.h` (`X(тип, имя_тега, переменная_алгоритма, описание)`)
+  и указывают прямо на `stRetain.*`/`stApp.*`;
 * программы к полям карты напрямую не обращаются: чтение/запись — через
   `ModbusMap_ReadFromTable` / `ModbusMap_WriteToTable` под мьютексом (роль `PRG_ModbusTCP`);
 * include — от `project/user`: `#include "algorithm/fb/damper.h"`;
