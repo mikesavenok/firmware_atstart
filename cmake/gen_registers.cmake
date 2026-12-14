@@ -68,7 +68,7 @@ function(gen_define path name out_var)
 endfunction()
 
 # Тело одного X-списка. После склейки продолжений это ровно одна строка файла:
-# «#define MODBUS_COIL_LIST(X) X(uint8_t, ...) X(uint8_t, ...) ...».
+# «#define FC01_COIL_LIST(X) X(uint8_t, ...) X(uint8_t, ...) ...».
 function(gen_block define_name out_var)
     set(block "")
     foreach(line IN LISTS MODBUS_MAP_LINES)
@@ -223,15 +223,15 @@ if(holding_max EQUAL 0)
     message(FATAL_ERROR "gen_registers: не прочитан MODBUS_HOLDING_REGISTERS_COUNT из modbus_table.h")
 endif()
 
-gen_bit_rows(MODBUS_COIL_LIST    "FC01" coil_rows)
-gen_bit_rows(MODBUS_CONTACT_LIST "FC02" contact_rows)
-gen_reg_rows(MODBUS_HOLDING_REAL_LIST MODBUS_HOLDING_INT_LIST "FC03" holding_rows)
-gen_reg_rows(MODBUS_INPUT_REAL_LIST   MODBUS_INPUT_INT_LIST   "FC04" input_rows)
+gen_bit_rows(FC01_COIL_LIST    "FC01" coil_rows)
+gen_bit_rows(FC02_CONTACT_LIST "FC02" contact_rows)
+gen_reg_rows(FC03_HOLDING_REAL_LIST FC03_HOLDING_INT_LIST "FC03" holding_rows)
+gen_reg_rows(FC04_INPUT_REAL_LIST   FC04_INPUT_INT_LIST   "FC04" input_rows)
 
 # Контроль: ни одна строка X(...) файла не должна остаться вне списков
 set(parsed_total 0)
-foreach(list_name MODBUS_COIL_LIST MODBUS_CONTACT_LIST MODBUS_HOLDING_REAL_LIST
-                  MODBUS_HOLDING_INT_LIST MODBUS_INPUT_REAL_LIST MODBUS_INPUT_INT_LIST)
+foreach(list_name FC01_COIL_LIST FC02_CONTACT_LIST FC03_HOLDING_REAL_LIST
+                  FC03_HOLDING_INT_LIST FC04_INPUT_REAL_LIST FC04_INPUT_INT_LIST)
     gen_parse(${list_name} ctrl_types ctrl_names ctrl_descs)
     list(LENGTH ctrl_types ctrl_count)
     math(EXPR parsed_total "${parsed_total} + ${ctrl_count}")

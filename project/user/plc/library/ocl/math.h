@@ -1,0 +1,3 @@
+#ifndef USER_PLC_LIBRARY_OCL_MATH_H_
+
+#endif /* USER_PLC_LIBRARY_OCL_MATH_H_ */

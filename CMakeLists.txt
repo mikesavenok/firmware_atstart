@@ -53,15 +53,17 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     project/user/modbus/modbus_tcp_slave.c
     project/user/iobus/io_bus.c
     project/user/iobus/io_board.c
-    project/user/algorithm/retain.c
-    project/user/algorithm/library/standard/timer.c
-    project/user/algorithm/program/prg_plc.c
-    project/user/algorithm/program/prg_ventilation.c
-    project/user/algorithm/program/prg_modbus.c
-    project/user/algorithm/program/prg_modbus_desc.c
-    project/user/algorithm/app.c
-    project/user/algorithm/library/standard/trigger.c
-    project/user/algorithm/fb/damper.c
+    project/user/plc/retain.c
+    project/user/plc/library/standard/timer.c
+    project/user/plc/program/prg_plc.c
+    project/user/plc/program/prg_ventilation.c
+    project/user/plc/program/prg_modbus.c
+    project/user/plc/program/prg_modbus_desc.c
+    project/user/plc/app.c
+    project/user/plc/library/standard/trigger.c
+    project/user/plc/fb/damper.c
+    project/user/plc/fb/fan.c
+    project/user/plc/library/ocl/math.c
     # Add user sources here
 )
 
@@ -101,16 +103,16 @@ set(REGISTERS_CSV ${CMAKE_CURRENT_SOURCE_DIR}/doc/registers.csv)
 add_custom_command(
     OUTPUT ${REGISTERS_CSV}
     COMMAND ${CMAKE_COMMAND}
-        "-DMODBUS_MAP_H=${CMAKE_CURRENT_SOURCE_DIR}/project/user/algorithm/program/prg_modbus.h"
+        "-DMODBUS_MAP_H=${CMAKE_CURRENT_SOURCE_DIR}/project/user/plc/program/prg_modbus.h"
         "-DMODBUS_TABLE_H=${CMAKE_CURRENT_SOURCE_DIR}/project/user/modbus/modbus_table.h"
-        "-DMODBUS_MAP_C=${CMAKE_CURRENT_SOURCE_DIR}/project/user/algorithm/program/prg_modbus.c"
+        "-DMODBUS_MAP_C=${CMAKE_CURRENT_SOURCE_DIR}/project/user/plc/program/prg_modbus.c"
         "-DREGISTERS_CSV=${REGISTERS_CSV}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gen_registers.cmake"
     DEPENDS
         cmake/gen_registers.cmake
-        project/user/algorithm/program/prg_modbus.h
+        project/user/plc/program/prg_modbus.h
         project/user/modbus/modbus_table.h
-        project/user/algorithm/program/prg_modbus.c
+        project/user/plc/program/prg_modbus.c
     COMMENT "Карта регистров -> doc/registers.csv"
     VERBATIM
 )

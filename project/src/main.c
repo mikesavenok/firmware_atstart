@@ -46,9 +46,9 @@
 #include "modbus/modbus_rtu_slave.h"
 #include "modbus/modbus_tcp_slave.h"
 #include "iobus/io_board.h"
-#include "algorithm/app.h" /* Единое пространство приложения ПЛК (GVL + программы) */
-#include "algorithm/retain.h" /* Загрузка заводских энергонезависимых уставок */
-#include "algorithm/program/prg_modbus.h" /* PRG_ModbusTCP: обмен с таблицей Modbus */
+#include "plc/app.h" /* Единое пространство приложения ПЛК (GVL + программы) */
+#include "plc/retain.h" /* Загрузка заводских энергонезависимых уставок */
+#include "plc/program/prg_modbus.h" /* PRG_ModbusTCP: обмен с таблицей Modbus */
 
 /* add user code end private includes */
 
@@ -254,7 +254,7 @@ int main(void)
   App_Init(&stApp, &stIoBus, &stModbusTable1);
 
   // Публикуем заводские уставки из stRetain в таблицу и теневую копию до старта задач
-  PrgModbus_WriteToTable(&stApp.modbus);
+  PrgModbus_WriteToTable(&stApp.stPrgModbus);
 
    /* add user code end 2 */
 

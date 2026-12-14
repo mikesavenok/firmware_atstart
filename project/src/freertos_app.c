@@ -15,7 +15,7 @@
 #include "modbus/modbus_rtu_slave.h" // слой Modbus RTU Slave (адрес + CRC + таблица)
 #include "modbus/modbus_tcp_slave.h" // слой Modbus TCP Slave (netconn, порт 502)
 #include "iobus/io_bus.h"        // образ процесса: slot[0] — бортовые IO, slot[1..15] — модули
-#include "algorithm/app.h" // Единое пространство приложения ПЛК (GVL + программы)
+#include "plc/app.h" // Единое пространство приложения ПЛК (GVL + программы)
 
 /* add user code end private includes */
 

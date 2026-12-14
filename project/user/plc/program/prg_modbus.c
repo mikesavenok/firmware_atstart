@@ -6,9 +6,9 @@
  * отслеживаются теневой копией prev_holding / prev_coils.
  */
 
-#include "algorithm/program/prg_modbus.h"
-#include "algorithm/app.h"
-#include "algorithm/retain.h"
+#include "plc/program/prg_modbus.h"
+#include "plc/app.h"
+#include "plc/retain.h"
 #include <stddef.h> /* Для макроса NULL */
 #include <string.h> /* Для системных функций memset и memcpy */
 
@@ -60,28 +60,28 @@ static void prg_modbus_read_from_table(S_PrgModbus *prg)
     ModbusTable_Unlock(prg->table); /* Освобождаем мьютекс таблицы */
 
     /* Уставки REAL (FC03): записываем в var, только если регистр изменился в сети */
-#define MODBUS_APPLY_REAL(type, name, var, desc)                                              \
+#define APPLY_REAL(type, name, var, desc)                                              \
     if (memcmp(&holding.real_regs.name, &prg->prev_holding.real_regs.name, sizeof(type)) != 0) { \
         (var) = holding.real_regs.name;                                                       \
     }
-    MODBUS_HOLDING_REAL_LIST(MODBUS_APPLY_REAL)
-#undef MODBUS_APPLY_REAL
+    FC03_HOLDING_REAL_LIST(APPLY_REAL)
+#undef APPLY_REAL
 
     /* Уставки INT (FC03): записываем в var, только если регистр изменился в сети */
-#define MODBUS_APPLY_INT(type, name, var, desc)                       \
+#define APPLY_INT(type, name, var, desc)                       \
     if (holding.int_regs.name != prg->prev_holding.int_regs.name) {   \
         (var) = holding.int_regs.name;                                \
     }
-    MODBUS_HOLDING_INT_LIST(MODBUS_APPLY_INT)
-#undef MODBUS_APPLY_INT
+    FC03_HOLDING_INT_LIST(APPLY_INT)
+#undef APPLY_INT
 
     /* Команды Coils (FC01): записываем в var, только если бит изменился в сети */
-#define MODBUS_APPLY_BIT(type, name, var, desc)         \
+#define APPLY_BIT(type, name, var, desc)         \
     if (coils.name != prg->prev_coils.name) {           \
         (var) = (coils.name != 0u);                     \
     }
-    MODBUS_COIL_LIST(MODBUS_APPLY_BIT)
-#undef MODBUS_APPLY_BIT
+    FC01_COIL_LIST(APPLY_BIT)
+#undef APPLY_BIT
 
     prg->apply_count++;
 }
@@ -105,16 +105,16 @@ void PrgModbus_WriteToTable(S_PrgModbus *prg)
 
     /* Собираем показания FC04 напрямую из переменных алгоритма */
 #define MODBUS_PUBLISH_REAL(type, name, var, desc) input.real_regs.name = (var);
-    MODBUS_INPUT_REAL_LIST(MODBUS_PUBLISH_REAL)
+    FC04_INPUT_REAL_LIST(MODBUS_PUBLISH_REAL)
 #undef MODBUS_PUBLISH_REAL
 
 #define MODBUS_PUBLISH_INT(type, name, var, desc) input.int_regs.name = (var);
-    MODBUS_INPUT_INT_LIST(MODBUS_PUBLISH_INT)
+    FC04_INPUT_INT_LIST(MODBUS_PUBLISH_INT)
 #undef MODBUS_PUBLISH_INT
 
     /* Собираем статусы FC02 напрямую из переменных алгоритма */
 #define MODBUS_PUBLISH_BIT(type, name, var, desc) contacts.name = (var) ? 1u : 0u;
-    MODBUS_CONTACT_LIST(MODBUS_PUBLISH_BIT)
+    FC02_CONTACT_LIST(MODBUS_PUBLISH_BIT)
 #undef MODBUS_PUBLISH_BIT
 
     if (ModbusTable_Lock(prg->table) == false) /* Захватываем мьютекс таблицы */
@@ -134,7 +134,7 @@ void PrgModbus_WriteToTable(S_PrgModbus *prg)
     } else {                                                                                        \
         holding.real_regs.name = (var);                                                             \
     }
-    MODBUS_HOLDING_REAL_LIST(MODBUS_MERGE_HOLDING_REAL)
+    FC03_HOLDING_REAL_LIST(MODBUS_MERGE_HOLDING_REAL)
 #undef MODBUS_MERGE_HOLDING_REAL
 
     /* FC03 INT: то же правило слияния для 16-битных уставок */
@@ -145,7 +145,7 @@ void PrgModbus_WriteToTable(S_PrgModbus *prg)
     } else {                                                                   \
         holding.int_regs.name = (var);                                         \
     }
-    MODBUS_HOLDING_INT_LIST(MODBUS_MERGE_HOLDING_INT)
+    FC03_HOLDING_INT_LIST(MODBUS_MERGE_HOLDING_INT)
 #undef MODBUS_MERGE_HOLDING_INT
 
     /* FC01: если бит изменили по сети в середине цикла — сохраняем команду в var */
@@ -156,7 +156,7 @@ void PrgModbus_WriteToTable(S_PrgModbus *prg)
     } else {                                              \
         coils.name = (var) ? 1u : 0u;                     \
     }
-    MODBUS_COIL_LIST(MODBUS_MERGE_COIL)
+    FC01_COIL_LIST(MODBUS_MERGE_COIL)
 #undef MODBUS_MERGE_COIL
 
     /* Публикуем все 4 области в общую таблицу Modbus */
@@ -183,11 +183,11 @@ void PrgModbus(S_App *app)
     }
 
     /* 1. Забираем из таблицы Modbus изменения от SCADA/панели напрямую в stRetain и stApp */
-    prg_modbus_read_from_table(&app->modbus);
+    prg_modbus_read_from_table(&app->stPrgModbus);
 
     /* 2. Публикуем все актуальные данные из stRetain и stApp в таблицу Modbus */
-    PrgModbus_WriteToTable(&app->modbus);
+    PrgModbus_WriteToTable(&app->stPrgModbus);
 
     /* Счётчик циклов для контроля работы программы в отладчике */
-    app->modbus.step_count++;
+    app->stPrgModbus.step_count++;
 }

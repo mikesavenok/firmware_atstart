@@ -1,4 +1,4 @@
-#include "algorithm/library/standard/trigger.h"
+#include "plc/library/standard/trigger.h"
 #include <stddef.h> /* Для макроса NULL (проверка пустого указателя) */
 
 /* Бистабильный триггер с приоритетом сброса (аналог RS из CODESYS) */
