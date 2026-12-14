@@ -9,5 +9,8 @@ compile_commands.json
 *.bak
 **/backup/
 
+# карта регистров Modbus: генерируется при сборке (cmake/gen_registers.cmake)
+doc/registers.csv
+
 # образцы стиля комментариев (локально)
 project/user/modbus/modbus_map*.txt
