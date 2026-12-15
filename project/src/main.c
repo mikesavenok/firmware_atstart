@@ -46,9 +46,10 @@
 #include "modbus/modbus_rtu_slave.h"
 #include "modbus/modbus_tcp_slave.h"
 #include "iobus/io_board.h"
-#include "plc/app.h" /* Единое пространство приложения ПЛК (GVL + программы) */
-#include "plc/retain.h" /* Загрузка заводских энергонезависимых уставок */
-#include "plc/program/prg_modbus.h" /* PRG_ModbusTCP: обмен с таблицей Modbus */
+#include "plc/program/prg_plc.h" // Инициализация главной программы
+#include "plc/program/prg_ventilation.h" // Инициализация программы вентиляции
+#include "plc/program/prg_modbus.h" // Инициализация программы Modbus
+#include "plc/retain.h" // Загрузка заводских энергонезависимых уставок 
 
 /* add user code end private includes */
 
@@ -71,12 +72,14 @@
 /* add user code begin private variables */
 S_DiscreteControl stDiscreteControl; // структура дискретных каналов
 S_AnalogControl stAnalogControl; // структура аналогового канала
-S_ComPort stComPort1;           // физический порт RS-485 №1 (USART1 + DMA1, буферы и семафор)
-S_ModbusTable stModbusTable1;   // общая 4-сегментная таблица ПЛК (одна для RTU и TCP)
-S_ModbusRtuSlave stModbusRtuSlave1;  // Modbus RTU Slave на порту №1
-S_ModbusTcpSlave stModbusTcpSlave1;  // Modbus TCP Slave на порту 502 (сокеты создаются в задаче)
-S_IoBus stIoBus;                     // образ процесса iobus: slot[0] — бортовые IO, slot[1..15] — модули
-S_App stApp; // Главный экземпляр приложения ПЛК
+S_ComPort stComPort1; // физический порт RS-485 №1 (USART1 + DMA1, буферы и семафор)
+S_ModbusTable stModbusTable1;  // общая 4-сегментная таблица ПЛК (одна для RTU и TCP)
+S_ModbusRtuSlave stModbusRtuSlave1; // Modbus RTU Slave на порту №1
+S_ModbusTcpSlave stModbusTcpSlave1; // Modbus TCP Slave на порту 502 (сокеты создаются в задаче)
+S_IoBus stIoBus; // образ процесса iobus: slot[0] — бортовые IO, slot[1..15] — модули
+S_PrgPlc stPrgPlc; // Экземпляр главной программы
+S_PrgVentilation stPrgVentilation; // Экземпляр программы вентиляции
+S_PrgModbus stPrgModbus; // Экземпляр программы Modbus
 
 /* add user code end private variables */
 
@@ -246,15 +249,14 @@ int main(void)
   IoBus_Init(&stIoBus, NULL);
   IoBus_ConfigureBase(&stIoBus, IO_BOARD_DI_COUNT, IO_BOARD_DO_COUNT,
                       IO_BOARD_AI_COUNT, IO_BOARD_AO_COUNT);
-
-  // Заводские уставки в stRetain — до публикации их в таблицу Modbus
-  Retain_LoadDefaults();
-
-  // Инициализация приложения: привязка шины и таблицы Modbus, Init всех программ
-  App_Init(&stApp, &stIoBus, &stModbusTable1);
-
+  
+  Retain_LoadDefaults(); // Инициализация энергонезависимых переменных значениями по умолчанию до публикации их в таблицу Modbus
+  PrgPlc_Init(&stPrgPlc, &stIoBus); // Инициализация главной программы 
+  PrgVentilation_Init(&stPrgVentilation, &stPrgPlc); // Инициализация программы вентиляции
+  PrgModbus_Init(&stPrgModbus, &stModbusTable1); // Инициализация программы Modbus
+ 
   // Публикуем заводские уставки из stRetain в таблицу и теневую копию до старта задач
-  PrgModbus_WriteToTable(&stApp.stPrgModbus);
+  PrgModbus_WriteToTable(&stPrgModbus);
 
    /* add user code end 2 */
 

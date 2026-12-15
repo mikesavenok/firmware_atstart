@@ -4,14 +4,16 @@
 static const S_Retain stRetainDefaults = {
     .version = 1u,
 
-    .stParamDamperSupply = {  // ПРИТОЧНАЯ ЗАСЛОНКА
+    /* ЗАСЛОНКА ПРИТОЧНАЯ */
+    .stParamDamperSupply = { 
         .xUseLsClose = false,
         .xUseLsOpen = false,
         .uiTravelTimeSec = 45u,
         .uiDelayStartSec = 1u,
     },
 
-    .stParamFanSupply = {  // ПРИТОЧНЫЙ ВЕНТИЛЯТОР
+    /* ВЕНТИЛЯТОР ПРИТОЧНЫЙ */
+    .stParamFanSupply = {
         .rSignalOutMax = 10.0f,
         .rSignalOutMin = 0.0f,
         .rSpeedFan = 70.0f,

@@ -59,7 +59,6 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     project/user/plc/program/prg_ventilation.c
     project/user/plc/program/prg_modbus.c
     project/user/plc/program/prg_modbus_desc.c
-    project/user/plc/app.c
     project/user/plc/library/standard/trigger.c
     project/user/plc/fb/damper.c
     project/user/plc/fb/fan.c

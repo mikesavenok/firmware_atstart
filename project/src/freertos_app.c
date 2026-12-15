@@ -15,7 +15,9 @@
 #include "modbus/modbus_rtu_slave.h" // слой Modbus RTU Slave (адрес + CRC + таблица)
 #include "modbus/modbus_tcp_slave.h" // слой Modbus TCP Slave (netconn, порт 502)
 #include "iobus/io_bus.h"        // образ процесса: slot[0] — бортовые IO, slot[1..15] — модули
-#include "plc/app.h" // Единое пространство приложения ПЛК (GVL + программы)
+#include "plc/program/prg_plc.h" // Инициализация главной программы
+#include "plc/program/prg_ventilation.h" // Инициализация программы вентиляции
+#include "plc/program/prg_modbus.h" // Инициализация программы Modbus
 
 /* add user code end private includes */
 
@@ -47,11 +49,14 @@
 
 /* private variables ---------------------------------------------------------*/
 /* add user code begin private variables */
-extern S_ComPort stComPort1;         // физический порт RS-485 (USART1 + DMA), определён в main.c
+extern S_ComPort stComPort1; // физический порт RS-485 (USART1 + DMA), определён в main.c
 extern S_ModbusRtuSlave stModbusRtuSlave1; // Modbus RTU Slave, определён в main.c
 extern S_ModbusTcpSlave stModbusTcpSlave1; // Modbus TCP Slave, определён в main.c
-extern S_IoBus stIoBus;              // образ процесса iobus, определён в main.c
-extern S_App stApp; // Главный экземпляр приложения ПЛК, определён в main.c 
+extern S_IoBus stIoBus;  // образ процесса iobus, определён в main.c
+
+extern S_PrgPlc stPrgPlc; // Экземпляр главной программы, определён в main.c 
+extern S_PrgVentilation stPrgVentilation; // Экземпляр программы вентиляции, определён в main.c 
+extern S_PrgModbus stPrgModbus; // Экземпляр программы Modbus, определён в main.c 
 
 /* Имена задач слотов Modbus TCP: суффикс = индекс слота, чтобы в отладчике и в
    vApplicationStackOverflowHook сразу было видно, какая задача упала. */
@@ -153,10 +158,12 @@ void codesys_task_func(void *pvParameters)
 
     for (;;)
     {
-        /* Один цикл ПЛК: PrgPlc -> PrgVentilation -> PrgModbus (обмен картой внутри программы) */
-        App_Run(&stApp);
+      /* Один цикл ПЛК: PrgPlc -> PrgVentilation -> PrgModbus */
+        PrgPlc(&stPrgPlc);
+        PrgVentilation(&stPrgVentilation);
+        PrgModbus(&stPrgModbus);
 
-        /* Строгая выдержка периода цикла 10 мс */
+        /* Период цикла 10 мс */
         vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(10));
     }
 }
