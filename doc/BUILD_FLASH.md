@@ -10,11 +10,9 @@ cmake --preset Debug          # конфигурация (один раз)
 cmake --build build/Debug     # сборка
 ```
 
-Размеры (этап «Modbus TCP: до трёх одновременных клиентов»): FLASH 91704 B,
-RAM 120440 B (+492 B FLASH / +6392 B RAM к предыдущему этапу — пул задач-слотов
-`modbus_tcp0..2` вместо одной задачи, rx/tx буферы на слот, `MEM_SIZE` 8192 →
-12288 и пулы LwIP в `lwipopts.h`; крупные изменения были раньше: +12 КБ FLASH —
-код LwIP netconn/TCP).
+Готово = 0 ошибок и без новых предупреждений. Ориентир размеров (15.12.2026):
+FLASH 102232 B, RAM 124760 B (heap FreeRTOS 64 КБ, пулы LwIP под 3 клиента).
+Резкое изменение — повод проверить, не откатилась ли регенерация WorkBench.
 
 ## Прошивка (AT-Link, OpenOCD из AT32IDE)
 
@@ -30,13 +28,13 @@ RAM 120440 B (+492 B FLASH / +6392 B RAM к предыдущему этапу �
 
 `.vscode/launch.json` → конфигурация **Debug AT32F437 (AT-Link)** (cortex-debug +
 OpenOCD, Cortex Live Watch 4 Гц, остановка на `main`). Через Live Watch удобно
-смотреть `stModbusTable1`, `stApp.modbus`, `stComPort1`, `stModbusRtuSlave1`, `stModbusTcpSlave1`,
-`stAnalogControl`, `stDiscreteControl`, `wk_emac_diag_*`. Счётчики Modbus:
-`stComPort1.rx_dropped`, `stComPort1.rx_errors`, `stModbusRtuSlave1.total_requests` /
-`broadcast_requests` /
-`crc_errors`, `stModbusTcpSlave1.is_started` / `accept_count` /
-`client_close_count` / `clients[n].total_requests` / `clients[n].last_recv_err` /
-`clients[n].last_write_err`, `stModbusTable1.exception_count`. Если сработала защита стека, МК стоит в
+смотреть `stModbusTable1`, `stPrgModbus`, `stPrgVentilation`, `stPrgPlc`,
+`stComPort1`, `stModbusRtuSlave1`, `stModbusTcpSlave1`, `stAnalogControl`,
+`stDiscreteControl`, `wk_emac_diag_*`. Счётчики Modbus: `stComPort1.rx_dropped`,
+`stComPort1.rx_errors`, `stModbusRtuSlave1.total_requests` / `broadcast_requests` /
+`crc_errors`, `stModbusTcpSlave1.is_started` / `accept_count` / `client_close_count` /
+`clients[n].total_requests` / `clients[n].last_recv_err` / `clients[n].last_write_err`,
+`stModbusTable1.exception_count`. Если сработала защита стека, МК стоит в
 `vApplicationStackOverflowHook()`, виновная задача — в `xStackOverflowTask`.
 
 ## Диагностика EMAC без отладчика

@@ -2,7 +2,7 @@
  * prg_modbus.c
  *
  * PRG_ModbusTCP: прямой перенос данных между таблицей Modbus и переменными
- * алгоритма (stRetain, stApp). Копирование — под мьютексом таблицы, изменения
+ * алгоритма (stRetain, stPrgPlc, stPrgVentilation). Копирование — под мьютексом таблицы, изменения
  * отслеживаются теневой копией prev_holding / prev_coils.
  */
 
@@ -38,7 +38,7 @@ void PrgModbus_Init(S_PrgModbus *stPrgModbus, S_ModbusTable *stModbusTable)
 }
 
 // =========================================================================
-// SCADA -> алгоритм (забираем в stRetain / stApp только то, что изменилось по сети)
+// SCADA -> алгоритм (забираем только то, что изменилось по сети)
 // =========================================================================
 static void prg_modbus_read_from_table(S_PrgModbus *stPrgModbus)
 {
@@ -89,7 +89,7 @@ static void prg_modbus_read_from_table(S_PrgModbus *stPrgModbus)
 }
 
 // =========================================================================
-// Алгоритм -> SCADA (публикуем все 4 области из stRetain / stApp и обновляем теневую копию)
+// Алгоритм -> SCADA (публикуем все 4 области и обновляем теневую копию)
 // =========================================================================
 void PrgModbus_WriteToTable(S_PrgModbus *stPrgModbus)
 {
@@ -184,10 +184,10 @@ void PrgModbus(S_PrgModbus *stPrgModbus)
         return;
     }
 
-    /* 1. Забираем из таблицы Modbus изменения от SCADA/панели напрямую в stRetain и stApp */
+    /* 1. Забираем из таблицы Modbus изменения от SCADA/панели напрямую в переменные алгоритма */
     prg_modbus_read_from_table(stPrgModbus);
 
-    /* 2. Публикуем все актуальные данные из stRetain и stApp в таблицу Modbus */
+    /* 2. Публикуем все актуальные данные алгоритма в таблицу Modbus */
     PrgModbus_WriteToTable(stPrgModbus);
 
     /* Счётчик циклов для контроля работы программы в отладчике */

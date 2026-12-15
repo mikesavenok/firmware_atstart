@@ -34,8 +34,7 @@ CLKOUT1 настраивает сгенерированная `wk_clkout1_init()
 | USART2 | PD5 | PD6 | PD4 | DMA1_CH4 / CH5 | нет |
 | USART3 | PB10 | PB11 | PB14 | DMA1_CH6 / CH7 | нет |
 
-RMII-пины и USART3 (PB10/PB11/PB14) заданы в `.ATWP`, ручных правок в
-`wk_gpio.c` / `wk_usart.c` больше не требуется.
+Пины заданы в `.ATWP` — ручных правок в `wk_gpio.c` / `wk_usart.c` нет.
 
 ## Аналоговые и дискретные
 
@@ -50,5 +49,6 @@ RMII-пины и USART3 (PB10/PB11/PB14) заданы в `.ATWP`, ручных �
 | Кнопка | PA0 | 1 = нажата, включает LED1 (PD13) |
 | I2C1 | PB6 (SCL), PB7 (SDA) | 100 кГц |
 
-Тактирование: HEXT 8 МГц → PLL 250 МГц (⚠ источник PLL правится руками после
-регенерации, см. `../BOARD_ETH_NOTES.md` §3.1); CLKOUT1 = PLL/5/2 = 25 МГц для PHY.
+Тактирование: HEXT 8 МГц → PLL 250 МГц; источник PLL задаётся в GUI WorkBench
+(`.ATWP`, `pllrcs`: 0 = HEXT), после генерации проверять `CRM_PLL_SOURCE_HEXT`
+в `wk_system_clock_config()`; CLKOUT1 = PLL/5/2 = 25 МГц для PHY.
